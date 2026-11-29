@@ -21,7 +21,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { RagoraLogo, RagoraMark } from "@/components/RagoraLogo";
 
 const developer = {
@@ -39,21 +39,6 @@ const HOMEPAGE_BOT_KEY = "w_WXmIhuQD1OdZXDdbetUJ";
 function openHomepageBot() {
   const launcher = document.querySelector<HTMLButtonElement>(".rag2-launch");
   if (launcher) launcher.click();
-}
-
-function HomepageBotScript() {
-  useEffect(() => {
-    if (document.querySelector(`script[data-key="${HOMEPAGE_BOT_KEY}"]`)) return;
-    const s = document.createElement("script");
-    s.src = "https://ragora-ai-4qof.vercel.app/widget/ragora-chat.js";
-    s.setAttribute("data-key", HOMEPAGE_BOT_KEY);
-    s.setAttribute("data-mode", "search");
-    s.setAttribute("data-shortcut", "true");
-    s.setAttribute("data-theme", "auto");
-    s.defer = true;
-    document.body.appendChild(s);
-  }, []);
-  return null;
 }
 
 function LiveBotCard() {
@@ -183,7 +168,16 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen bg-[#0C0E11] text-[#F2EFE7]">
-      <HomepageBotScript />
+      {/* Real homepage bot - plain script tag ships in the first HTML so it starts
+          downloading with first paint, instead of waiting for hydration. */}
+      <script
+        src="https://ragora-ai-4qof.vercel.app/widget/ragora-chat.js"
+        data-key={HOMEPAGE_BOT_KEY}
+        data-mode="search"
+        data-shortcut="true"
+        data-theme="auto"
+        defer
+      />
       <nav className="sticky top-0 z-50 border-b border-white/10 bg-[#0C0E11]/95">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
           <Link href="/" aria-label="Ragora home"><LogoMark /></Link>
