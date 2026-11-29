@@ -4,7 +4,7 @@
  *   because the root had no left/right class until the config fetch returned.
  *   v4 hides the root until the first brand pass, and defaults to the right.
  * - Logo: cover-cropping cut square/rectangular logos into a circle. v4 uses
- *   contain on a white pad, so the whole logo shows, with initials as fallback.
+ *   contain on a transparent pad, so the whole logo shows, with initials as fallback.
  * - Sound: soft send/receive chimes via WebAudio (no audio file), with a
  *   header Sound toggle saved per widget. No sound plays on page load or
  *   on restored history, only on live messages, after a user gesture.
@@ -327,9 +327,9 @@
           target.style.padding = "0";
           target.textContent = state.config.icon_label || "AI";
         };
-        target.style.background = "#ffffff";
-        target.style.borderRadius = "10px";
-        target.style.padding = "3px";
+        target.style.background = "transparent";
+        target.style.borderRadius = kind === "launch" ? "50%" : "10px";
+        target.style.padding = "0";
         target.appendChild(img); return;
       }
       target.style.background = kind === "launch" ? "rgba(255,255,255,.28)" : "var(--rag2-accent)";
@@ -345,7 +345,7 @@
           target.style.background = "var(--rag2-accent)";
           target.textContent = state.config.icon_label || "AI";
         };
-        target.style.background = "#ffffff";
+        target.style.background = "transparent";
         target.appendChild(img); return;
       }
       target.style.background = "var(--rag2-accent)";
