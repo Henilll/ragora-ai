@@ -8,8 +8,8 @@ class Settings(BaseSettings):
     supabase_service_role_key: str
     mistral_api_key: str
     groq_api_key: str
-    groq_model: str = "llama3-8b-8192"
-    groq_fallback_model: str = "llama-3.1-8b-instant"
+    groq_model: str = "openai/gpt-oss-20b"
+    groq_fallback_model: str = "openai/gpt-oss-120b"
     frontend_origin: str = "http://localhost:3000"
     allowed_origins: str = "*"
     chunk_size: int = 1100

@@ -785,8 +785,8 @@ export function WidgetEmbed({ userId }: Props) {
             <label className="mt-3 block text-xs font-semibold text-slate-300">Chat model (optional, blank = default)</label>
             <select className="inp mt-2" aria-label="Chat model" value={form.chat_model || ""} onChange={(e) => setForm({ ...form, chat_model: e.target.value })}>
               <option value="">Default (backend setting)</option>
-              <option value="llama-3.1-8b-instant">llama-3.1-8b-instant (fast)</option>
-              <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (stronger)</option>
+              <option value="openai/gpt-oss-20b">openai/gpt-oss-20b (fast)</option>
+              <option value="openai/gpt-oss-120b">openai/gpt-oss-120b (stronger)</option>
             </select>
             <p className="mt-1 text-xs leading-5 text-slate-500">If the chosen model fails, the backend tries its fallback model once before giving up.</p>
           </div>
