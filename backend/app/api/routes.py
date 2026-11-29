@@ -828,12 +828,14 @@ async def upload_pdf(
             document_id = existing["id"]
             await db.delete_document_chunks(document_id)
             await db.update_document_status(document_id=document_id, status="processing")
+            await db.update_document_extracted_text(document_id, text)
         else:
             document_id = await db.create_document(
                 user_id=workspace,
                 file_name=filename,
                 file_hash=file_hash,
                 status="processing",
+                extracted_text=text,
             )
         background_tasks.add_task(_process_upload_chunks, db, embeddings, settings, workspace, document_id, chunks)
         return UploadResponse(document_id=document_id, file_name=filename, chunk_count=len(chunks), status="processing")
@@ -1404,3 +1406,36 @@ async def delete_document(
     db: DatabaseService = Depends(get_db),
 ) -> None:
     await db.delete_document(user_id=user["workspace"], document_id=document_id)
+
+
+@router.post("/documents/{document_id}/retry-embedding", response_model=UploadResponse)
+async def retry_document_embedding(
+    document_id: str,
+    background_tasks: BackgroundTasks,
+    user: dict = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+    db: DatabaseService = Depends(get_db),
+    embeddings: EmbeddingService = Depends(get_embeddings),
+) -> UploadResponse:
+    # Issue #9: a background embedding task can be killed after the upload
+    # response (serverless freeze), leaving the document stuck in
+    # "processing" with no way back. The extracted text is stored durably
+    # at upload, so retry re-embeds from it without the original file.
+    document = await db.get_document(user_id=user["workspace"], document_id=document_id)
+    if not document:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    if document.get("status") == "ready":
+        raise HTTPException(status_code=409, detail="Document is already ready.")
+    text = (document.get("extracted_text") or "").strip()
+    if not text:
+        raise HTTPException(
+            status_code=409,
+            detail="This document was uploaded before retry support - please re-upload the file.",
+        )
+    chunks = chunk_text(text, settings.chunk_size, settings.chunk_overlap)
+    if not chunks:
+        raise HTTPException(status_code=409, detail="Stored text has no extractable content - please re-upload the file.")
+    await db.delete_document_chunks(document_id)
+    await db.update_document_status(document_id=document_id, status="processing")
+    background_tasks.add_task(_process_upload_chunks, db, embeddings, settings, user["workspace"], document_id, chunks)
+    return UploadResponse(document_id=document_id, file_name=document["file_name"], chunk_count=len(chunks), status="processing")
