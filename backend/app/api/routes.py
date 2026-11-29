@@ -67,7 +67,7 @@ from app.services.embeddings import EmbeddingService
 from app.services.errors import ExternalServiceError
 from app.services.rate_limit import check_rate_limit, rate_limit_ip
 from app.services.llm import LLMService, RagAnswerInput
-from app.services.pdf import extract_pdf_text
+from app.services.pdf import extract_docx_text, extract_pdf_text, extract_pdf_text_and_page_count, extract_text_file
 
 router = APIRouter()
 logger = logging.getLogger("ragora")
