@@ -1,5 +1,5 @@
 -- Ragora: switch embeddings from Mistral (1024-dim, paid) to Gemini
--- text-embedding-004 (768-dim, free tier, no card).
+-- gemini-embedding-001 (768-dim, free tier, no card).
 --
 -- RUN THIS ONCE, in Supabase SQL Editor, in this exact order:
 --   1. Run this file. It backs up chunk text, deletes the old 1024-dim

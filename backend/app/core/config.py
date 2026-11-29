@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     supabase_service_role_key: str
     mistral_api_key: str = ""  # Legacy, no longer used for embeddings (Gemini now). Kept so old .env files still load.
     gemini_api_key: str = ""  # Free tier, no card needed. Get one at Google AI Studio, set GEMINI_API_KEY on the backend host.
-    embedding_model: str = "text-embedding-004"
+    embedding_model: str = "gemini-embedding-001"
     groq_api_key: str
     groq_model: str = "openai/gpt-oss-20b"
     groq_fallback_model: str = "openai/gpt-oss-120b"
@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     allowed_origins: str = "*"
     chunk_size: int = 1100
     chunk_overlap: int = 160
-    embedding_dimension: int = 768  # text-embedding-004 outputs 768-dim vectors, not Mistral's 1024.
+    embedding_dimension: int = 768  # gemini-embedding-001 truncated to 768-dim via outputDimensionality, not Mistral's 1024.
     retrieval_match_count: int = 12
     retrieval_context_count: int = 6
     retrieval_min_similarity: float = 0.22

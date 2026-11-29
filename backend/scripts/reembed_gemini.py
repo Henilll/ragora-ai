@@ -8,7 +8,7 @@ on a Mac / laptop, with a real .env in backend/:
     python -m scripts.reembed_gemini
 
 It reads chunk text from document_chunks_mistral_backup, embeds it
-with text-embedding-004 (768-dim, RETRIEVAL_DOCUMENT), inserts the
+with gemini-embedding-001 (768-dim, RETRIEVAL_DOCUMENT), inserts the
 new chunks, and marks each document ready again. Failed documents
 are marked failed and skipped, not retried forever. The backup table
 is NOT dropped by this script - drop it manually only after you have

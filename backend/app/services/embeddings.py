@@ -8,12 +8,14 @@ from app.services.db import DatabaseService
 from app.services.errors import ExternalServiceError
 
 # Google Gemini, free tier, no card needed for the API key.
-# text-embedding-004 outputs 768-dim vectors.
-# REST API: POST /v1beta/models/text-embedding-004:batchEmbedContents
+# gemini-embedding-001 outputs 3072-dim by default; outputDimensionality
+# truncates it to 768-dim (Matryoshka). text-embedding-004 is no longer
+# listed for this API version - it returns 404, verified live 2026-11-29.
+# REST API: POST /v1beta/models/gemini-embedding-001:batchEmbedContents
 # with header x-goog-api-key. Documents use RETRIEVAL_DOCUMENT,
 # questions use RETRIEVAL_QUERY - mixing them hurts recall.
 _GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
-_GEMINI_MODEL = "models/text-embedding-004"
+_GEMINI_MODEL = "models/gemini-embedding-001"
 _EXPECTED_DIMENSION = 768
 
 
@@ -77,7 +79,7 @@ class EmbeddingService:
             # only on auth / bad-request errors where the key itself is bad.
             for attempt in range(5):
                 response = await self._client.post(
-                    "/models/text-embedding-004:batchEmbedContents",
+                    "/models/gemini-embedding-001:batchEmbedContents",
                     headers={"x-goog-api-key": api_key},
                     json={
                         "requests": [
@@ -85,6 +87,7 @@ class EmbeddingService:
                                 "model": _GEMINI_MODEL,
                                 "content": {"parts": [{"text": text}]},
                                 "taskType": task_type,
+                                "outputDimensionality": _EXPECTED_DIMENSION,
                             }
                             for text in texts
                         ]
@@ -117,7 +120,12 @@ class EmbeddingService:
             raise ExternalServiceError("Gemini", None, "No enabled Gemini API key is available.")
 
         payload = response.json()
-        embeddings = [item["embedding"]["values"] for item in payload.get("embeddings", [])]
+        # batchEmbedContents returns {"embeddings": [{"values": [...]}, ...]}
+        # (single embedContent wraps it as {"embedding": {"values": [...]}}).
+        embeddings = []
+        for item in payload.get("embeddings", []):
+            values = item["embedding"]["values"] if "embedding" in item else item["values"]
+            embeddings.append(values)
         if len(embeddings) != len(texts):
             raise ExternalServiceError(
                 "Gemini", None,
