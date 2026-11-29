@@ -73,8 +73,14 @@ router = APIRouter()
 logger = logging.getLogger("ragora")
 
 
-def _generic_error() -> str:
-    return f"Something went wrong. Reference: {uuid.uuid4().hex[:12]}"
+def _new_reference() -> str:
+    return uuid.uuid4().hex[:12]
+
+
+def _generic_error(reference: str | None = None) -> str:
+    # The reference shown to the user must be the same one logged with the
+    # real error at the call site, otherwise it cannot be traced in logs.
+    return f"Something went wrong. Reference: {reference or _new_reference()}"
 
 
 def _allowed_origin(widget: dict, request: Request) -> bool:
@@ -817,14 +823,16 @@ async def upload_pdf(
     except ExternalServiceError as exc:
         if document_id:
             await db.update_document_status(document_id=document_id, status="failed")
-        logger.warning("upload failed: %s %s", exc.service, exc.detail)
+        ref = _new_reference()
+        logger.warning("upload failed ref=%s: %s %s", ref, exc.service, exc.detail)
         status_code = 502 if exc.status_code is None or exc.status_code >= 500 else 400
-        raise HTTPException(status_code=status_code, detail=_generic_error()) from exc
+        raise HTTPException(status_code=status_code, detail=_generic_error(ref)) from exc
     except Exception as exc:  # noqa: BLE001
         if document_id:
             await db.update_document_status(document_id=document_id, status="failed")
-        logger.warning("upload failed unexpectedly: %s", exc)
-        raise HTTPException(status_code=500, detail=_generic_error()) from exc
+        ref = _new_reference()
+        logger.warning("upload failed unexpectedly ref=%s: %s", ref, exc)
+        raise HTTPException(status_code=500, detail=_generic_error(ref)) from exc
 
 @router.post("/chat", response_model=ChatResponse)
 async def chat(
@@ -903,9 +911,10 @@ async def create_or_update_widget(
     try:
         widget = await db.upsert_widget(payload)
     except ExternalServiceError as exc:
-        logger.warning("widget save failed: %s %s", exc.service, exc.detail)
+        ref = _new_reference()
+        logger.warning("widget save failed ref=%s: %s %s", ref, exc.service, exc.detail)
         status_code = 502 if exc.status_code is None or exc.status_code >= 500 else 400
-        raise HTTPException(status_code=status_code, detail=_generic_error()) from exc
+        raise HTTPException(status_code=status_code, detail=_generic_error(ref)) from exc
     widget["embed_script"] = _embed_script(request, widget["widget_id"])
     return widget
 
@@ -1098,8 +1107,9 @@ async def widget_feedback(
             widget_id, widget["user_id"], payload.visitor_id, payload.rating, payload.bot_message, payload.question
         )
     except ExternalServiceError as exc:
-        logger.warning("widget feedback failed: %s %s", exc.service, exc.detail)
-        raise HTTPException(status_code=502, detail=_generic_error()) from exc
+        ref = _new_reference()
+        logger.warning("widget feedback failed ref=%s: %s %s", ref, exc.service, exc.detail)
+        raise HTTPException(status_code=502, detail=_generic_error(ref)) from exc
     return StatusResponse(ok=True, message="Feedback saved.")
 
 
@@ -1295,8 +1305,9 @@ async def _stream_widget_answer(
             answer_parts.append(token)
             yield f"data: {json.dumps(token)}\n\n"
     except ExternalServiceError as exc:
-        logger.warning("widget stream failed: %s %s", exc.service, exc.detail)
-        yield f"event: error\ndata: {json.dumps(_generic_error())}\n\n"
+        ref = _new_reference()
+        logger.warning("widget stream failed ref=%s: %s %s", ref, exc.service, exc.detail)
+        yield f"event: error\ndata: {json.dumps(_generic_error(ref))}\n\n"
         return
     answer = "".join(answer_parts).strip()
     await db.insert_widget_chat(
@@ -1326,8 +1337,9 @@ async def _stream_and_save_answer(
             answer_parts.append(token)
             yield f"data: {json.dumps(token)}\n\n"
     except ExternalServiceError as exc:
-        logger.warning("playground stream failed: %s %s", exc.service, exc.detail)
-        yield f"event: error\ndata: {json.dumps(_generic_error())}\n\n"
+        ref = _new_reference()
+        logger.warning("playground stream failed ref=%s: %s %s", ref, exc.service, exc.detail)
+        yield f"event: error\ndata: {json.dumps(_generic_error(ref))}\n\n"
         return
     await db.insert_chat(user_id=user_id, message="".join(answer_parts).strip(), role="bot")
     yield "event: done\ndata: [DONE]\n\n"
