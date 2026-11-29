@@ -522,6 +522,19 @@ async def refresh_session(
     session = await db.get_refresh_session(token_hash)
     if not session:
         raise HTTPException(status_code=401, detail="Invalid refresh token.")
+    # Defence in depth: get_refresh_session already filters on expires_at,
+    # but never issue a new session from an expired row if one is ever returned.
+    expires_at = session.get("expires_at")
+    if expires_at:
+        try:
+            expiry = datetime.fromisoformat(str(expires_at).replace("Z", "+00:00"))
+            if expiry.tzinfo is not None:
+                expiry = expiry.replace(tzinfo=None)
+        except ValueError:
+            expiry = None
+        if expiry is not None and expiry <= datetime.utcnow():
+            await db.revoke_refresh_session(token_hash)
+            raise HTTPException(status_code=401, detail="Refresh token expired.")
     await db.revoke_refresh_session(token_hash)
     user = await db.get_user_by_id(session["user_id"])
     if not user:

@@ -187,7 +187,7 @@ class DatabaseService:
         response = await self._request(
             "GET",
             "refresh_sessions",
-            params={"select": "*", "token_hash": f"eq.{token_hash}", "revoked_at": "is.null", "limit": "1"},
+            params={"select": "*", "token_hash": f"eq.{token_hash}", "revoked_at": "is.null", "expires_at": f"gt.{datetime.utcnow().isoformat()}", "limit": "1"},
         )
         rows = response.json()
         return rows[0] if rows else None
