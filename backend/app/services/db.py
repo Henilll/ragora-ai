@@ -253,6 +253,11 @@ class DatabaseService:
     async def update_document_status(self, document_id: str, status: str) -> None:
         await self._request("PATCH", "documents", params={"id": f"eq.{document_id}"}, json={"status": status})
 
+    async def delete_document_chunks(self, document_id: str) -> None:
+        # Used when re-uploading a failed / processing document: the old
+        # chunks (if any) must go before the new embedding run inserts fresh ones.
+        await self._request("DELETE", "document_chunks", params={"document_id": f"eq.{document_id}"})
+
     async def get_document_by_hash(self, user_id: str, file_hash: str) -> dict | None:
         if not file_hash:
             return None

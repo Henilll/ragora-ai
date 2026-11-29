@@ -808,12 +808,20 @@ async def upload_pdf(
         chunks = chunk_text(text, settings.chunk_size, settings.chunk_overlap)
         if not chunks:
             raise HTTPException(status_code=400, detail="No extractable text found in this file.")
-        document_id = await db.create_document(
-            user_id=workspace,
-            file_name=filename,
-            file_hash=file_hash,
-            status="processing",
-        )
+        if existing:
+            # Same file was uploaded before but is not ready (failed or still
+            # processing). Reuse its row: a fresh INSERT would violate the
+            # unique (user_id, file_hash) index with Supabase error 23505.
+            document_id = existing["id"]
+            await db.delete_document_chunks(document_id)
+            await db.update_document_status(document_id=document_id, status="processing")
+        else:
+            document_id = await db.create_document(
+                user_id=workspace,
+                file_name=filename,
+                file_hash=file_hash,
+                status="processing",
+            )
         background_tasks.add_task(_process_upload_chunks, db, embeddings, settings, workspace, document_id, chunks)
         return UploadResponse(document_id=document_id, file_name=filename, chunk_count=len(chunks), status="processing")
     except HTTPException:
