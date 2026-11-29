@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
@@ -6,6 +7,27 @@ import httpx
 from app.core.config import Settings
 from app.services.db import DatabaseService
 from app.services.errors import ExternalServiceError
+
+
+class _FirstTokenTimeout(Exception):
+    """Raised when a Groq stream yields no token within the first-token budget."""
+
+
+async def _aiter_first_token_timeout(lines: AsyncIterator[str], timeout_seconds: float) -> AsyncIterator[str]:
+    """Yield stream lines, failing fast if the first line is slow.
+
+    Issue #10: a stalled stream used to hang until httpx's 90s read timeout
+    (per key, up to 8 keys). Only the first line gets the tight budget -
+    once tokens flow, normal streaming continues.
+    """
+    it = lines.__aiter__()
+    try:
+        first = await asyncio.wait_for(it.__anext__(), timeout=timeout_seconds)
+    except TimeoutError:
+        raise _FirstTokenTimeout from None
+    yield first
+    async for line in it:
+        yield line
 
 
 @dataclass
@@ -84,6 +106,10 @@ class LLMService:
         self._client = httpx.AsyncClient(
             base_url="https://api.groq.com/openai/v1",
             timeout=90,
+            # Ignore proxy env vars, same as EmbeddingService: a malformed
+            # NO_PROXY entry (e.g. a bracketed IPv6 address) makes httpx
+            # fail at client creation.
+            trust_env=False,
         )
 
     async def close(self) -> None:
@@ -111,6 +137,21 @@ class LLMService:
         return await self.answer_with_messages([{"role": "user", "content": prompt}], temperature=0.1)
 
     async def answer_with_messages(self, messages: list[dict[str, str]], temperature: float = 0.18, model: str | None = None) -> str:
+        # Issue #10: total deadline for the whole key-rotation loop, so a
+        # forced 429 fails fast instead of hanging until the platform kills it.
+        try:
+            return await asyncio.wait_for(
+                self._answer_with_messages_inner(messages, temperature=temperature, model=model),
+                timeout=self._settings.llm_total_timeout_seconds,
+            )
+        except TimeoutError:
+            raise ExternalServiceError(
+                "Groq",
+                408,
+                f"Groq chat timed out after {self._settings.llm_total_timeout_seconds}s (retry budget).",
+            ) from None
+
+    async def _answer_with_messages_inner(self, messages: list[dict[str, str]], temperature: float = 0.18, model: str | None = None) -> str:
         failed_key_ids: set[str] = set()
         last_error: ExternalServiceError | None = None
         primary_model = _normalize_model(model) or _normalize_model(self._settings.groq_model)
@@ -196,61 +237,78 @@ class LLMService:
         current_model = primary_model
         fallback_tried = False
 
-        for _ in range(8):
-            key_row = await self._db.choose_api_key("groq", self._settings.key_rotation_cache_seconds, failed_key_ids) if self._db else None
-            api_key = (key_row or {}).get("key_value") or self._settings.groq_api_key
-            succeeded = False
-            async with self._client.stream(
-                "POST",
-                "/chat/completions",
-                headers={"Authorization": f"Bearer {api_key}"},
-                json={
-                    "model": current_model,
-                    "messages": messages,
-                    "temperature": temperature,
-                    "top_p": 0.9,
-                    "stream": True,
-                },
-            ) as response:
-                try:
-                    response.raise_for_status()
-                except httpx.HTTPStatusError as exc:
-                    await exc.response.aread()
-                    if exc.response.status_code in (400, 404) and not fallback_tried and fallback_model and current_model != fallback_model:
-                        fallback_tried = True
-                        current_model = fallback_model
-                        last_error = ExternalServiceError("Groq", exc.response.status_code, exc.response.text)
-                        continue
-                    if self._db and key_row:
-                        failed_key_ids.add(key_row["id"])
-                        await self._db.record_api_key_failure(key_row["id"], exc.response.text)
-                        last_error = ExternalServiceError("Groq", exc.response.status_code, exc.response.text)
-                        continue
-                    raise ExternalServiceError(
-                        service="Groq",
-                        status_code=exc.response.status_code,
-                        detail=exc.response.text,
-                    ) from exc
-                async for line in response.aiter_lines():
-                    if not line.startswith("data: "):
-                        continue
-                    data = line.removeprefix("data: ").strip()
-                    if data == "[DONE]":
-                        break
-                    try:
-                        import json
+        try:
+            async with asyncio.timeout(self._settings.llm_stream_timeout_seconds):
+                for _ in range(3):
+                    key_row = await self._db.choose_api_key("groq", self._settings.key_rotation_cache_seconds, failed_key_ids) if self._db else None
+                    api_key = (key_row or {}).get("key_value") or self._settings.groq_api_key
+                    succeeded = False
+                    async with self._client.stream(
+                        "POST",
+                        "/chat/completions",
+                        headers={"Authorization": f"Bearer {api_key}"},
+                        json={
+                            "model": current_model,
+                            "messages": messages,
+                            "temperature": temperature,
+                            "top_p": 0.9,
+                            "stream": True,
+                        },
+                    ) as response:
+                        try:
+                            response.raise_for_status()
+                        except httpx.HTTPStatusError as exc:
+                            await exc.response.aread()
+                            if exc.response.status_code in (400, 404) and not fallback_tried and fallback_model and current_model != fallback_model:
+                                fallback_tried = True
+                                current_model = fallback_model
+                                last_error = ExternalServiceError("Groq", exc.response.status_code, exc.response.text)
+                                continue
+                            if self._db and key_row:
+                                failed_key_ids.add(key_row["id"])
+                                await self._db.record_api_key_failure(key_row["id"], exc.response.text)
+                                last_error = ExternalServiceError("Groq", exc.response.status_code, exc.response.text)
+                                continue
+                            raise ExternalServiceError(
+                                service="Groq",
+                                status_code=exc.response.status_code,
+                                detail=exc.response.text,
+                            ) from exc
+                        try:
+                            async for line in _aiter_first_token_timeout(response.aiter_lines(), self._settings.llm_first_token_timeout_seconds):
+                                if not line.startswith("data: "):
+                                    continue
+                                data = line.removeprefix("data: ").strip()
+                                if data == "[DONE]":
+                                    break
+                                try:
+                                    import json
 
-                        delta_obj = json.loads(data)["choices"][0]["delta"]
-                        delta = delta_obj.get("content") or delta_obj.get("reasoning_content")
-                    except (KeyError, ValueError):
-                        delta = None
-                    if delta:
-                        succeeded = True
-                        yield delta
-                if succeeded and self._db and key_row:
-                    await self._db.record_api_key_success(key_row["id"])
-                return
+                                    delta_obj = json.loads(data)["choices"][0]["delta"]
+                                    delta = delta_obj.get("content") or delta_obj.get("reasoning_content")
+                                except (KeyError, ValueError):
+                                    delta = None
+                                if delta:
+                                    succeeded = True
+                                    yield delta
+                        except _FirstTokenTimeout:
+                            if self._db and key_row:
+                                failed_key_ids.add(key_row["id"])
+                                await self._db.record_api_key_failure(key_row["id"], "Groq stream stalled before first token.")
+                            last_error = ExternalServiceError("Groq", 408, "Groq stream stalled before first token.")
+                            continue
+                        if succeeded and self._db and key_row:
+                            await self._db.record_api_key_success(key_row["id"])
+                        return
 
+        except TimeoutError:
+            if last_error:
+                raise last_error
+            raise ExternalServiceError(
+                "Groq",
+                408,
+                f"Groq stream timed out after {self._settings.llm_stream_timeout_seconds}s (retry budget).",
+            ) from None
         if last_error:
             raise last_error
         raise ExternalServiceError("Groq", None, "No enabled Groq API key is available.")

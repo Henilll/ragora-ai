@@ -63,6 +63,21 @@ class EmbeddingService:
         return embeddings[0]
 
     async def _embed_batch(self, texts: list[str], task_type: str) -> list[list[float]]:
+        # Issue #10: total deadline for the whole retry loop, so a forced
+        # 429 fails fast instead of hanging until the platform kills it.
+        try:
+            return await asyncio.wait_for(
+                self._embed_batch_with_retries(texts, task_type),
+                timeout=self._settings.embedding_batch_timeout_seconds,
+            )
+        except TimeoutError:
+            raise ExternalServiceError(
+                "Gemini",
+                408,
+                f"Gemini embedding timed out after {self._settings.embedding_batch_timeout_seconds}s (retry budget).",
+            ) from None
+
+    async def _embed_batch_with_retries(self, texts: list[str], task_type: str) -> list[list[float]]:
         failed_key_ids: set[str] = set()
         last_error: ExternalServiceError | None = None
 
@@ -77,7 +92,9 @@ class EmbeddingService:
                 )
             # Retry rate limits / transient errors on the same key, rotate
             # only on auth / bad-request errors where the key itself is bad.
-            for attempt in range(5):
+            # Issue #10: 3 attempts per key, backoff capped at 8s - the
+            # total deadline above bounds the whole loop either way.
+            for attempt in range(3):
                 response = await self._client.post(
                     "/models/gemini-embedding-001:batchEmbedContents",
                     headers={"x-goog-api-key": api_key},
@@ -97,7 +114,7 @@ class EmbeddingService:
                     break
                 if response.status_code in (429, 500, 502, 503):
                     last_error = ExternalServiceError("Gemini", response.status_code, response.text)
-                    await asyncio.sleep(2 ** attempt)
+                    await asyncio.sleep(min(2 ** attempt, 8))
                     continue
                 # 400 / 401 / 403: bad key or bad request, try the next key.
                 if self._db and key_row:
@@ -106,7 +123,7 @@ class EmbeddingService:
                 last_error = ExternalServiceError("Gemini", response.status_code, response.text)
                 break
             else:
-                # All 5 attempts were 429 / 5xx on this key, try the next key.
+                # All 3 attempts were 429 / 5xx on this key, try the next key.
                 continue
             if response.status_code == 200:
                 if self._db and key_row:
