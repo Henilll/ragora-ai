@@ -102,7 +102,9 @@ async def verify_google_id_token(id_token: str, settings: Settings) -> dict[str,
     if not settings.google_client_id:
         raise HTTPException(status_code=500, detail="Google auth is not configured. Set GOOGLE_CLIENT_ID.")
 
-    async with httpx.AsyncClient(timeout=10) as client:
+    # Ignore proxy env vars: a malformed NO_PROXY entry (e.g. a bracketed
+    # IPv6 address) makes httpx fail at client creation.
+    async with httpx.AsyncClient(timeout=10, trust_env=False) as client:
         response = await client.get("https://oauth2.googleapis.com/tokeninfo", params={"id_token": id_token})
 
     if response.status_code != 200:
@@ -111,6 +113,12 @@ async def verify_google_id_token(id_token: str, settings: Settings) -> dict[str,
     data = response.json()
     if data.get("aud") != settings.google_client_id:
         raise HTTPException(status_code=401, detail="Google token audience mismatch.")
+    # Issue #11: also check expiry and issuer - aud alone does not prove
+    # the token is still valid or really from Google.
+    if int(data.get("exp", 0)) < int(time.time()):
+        raise HTTPException(status_code=401, detail="Google token expired.")
+    if data.get("iss") not in {"https://accounts.google.com", "accounts.google.com"}:
+        raise HTTPException(status_code=401, detail="Google token issuer mismatch.")
     if not data.get("email"):
         raise HTTPException(status_code=401, detail="Google account did not include an email.")
 
@@ -124,7 +132,8 @@ async def verify_google_id_token(id_token: str, settings: Settings) -> dict[str,
 
 
 async def verify_supabase_access_token(access_token: str, settings: Settings) -> dict[str, Any]:
-    async with httpx.AsyncClient(timeout=10) as client:
+    # Ignore proxy env vars, same reason as verify_google_id_token above.
+    async with httpx.AsyncClient(timeout=10, trust_env=False) as client:
         response = await client.get(
             f"{settings.supabase_url.rstrip('/')}/auth/v1/user",
             headers={
