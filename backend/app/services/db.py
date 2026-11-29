@@ -7,6 +7,7 @@ import httpx
 
 from app.core.config import Settings
 from app.services.errors import ExternalServiceError
+from app.services.key_crypto import decrypt_api_key, encrypt_api_key
 
 
 def _vector_literal(values: list[float]) -> str:
@@ -25,6 +26,9 @@ class DatabaseService:
                 "Prefer": "return=representation",
             },
             timeout=60,
+            # Ignore proxy env vars: a malformed NO_PROXY entry (e.g. a
+            # bracketed IPv6 address) makes httpx fail at client creation.
+            trust_env=False,
         )
         self._storage_client = httpx.AsyncClient(
             base_url=settings.supabase_url.rstrip("/"),
@@ -33,6 +37,7 @@ class DatabaseService:
                 "Authorization": f"Bearer {settings.supabase_service_role_key}",
             },
             timeout=60,
+            trust_env=False,
         )
         self._asset_bucket_ready = False
         self._api_key_cache: dict[str, tuple[float, list[dict]]] = {}
@@ -610,6 +615,10 @@ class DatabaseService:
         return rows
 
     async def create_api_key(self, payload: dict) -> dict:
+        # Issue #7: encrypt at rest before the value reaches Supabase.
+        payload = dict(payload)
+        if payload.get("key_value"):
+            payload["key_value"] = encrypt_api_key(str(payload["key_value"]))
         response = await self._request("POST", "api_keys", json=payload)
         self._api_key_cache.pop(payload["service"], None)
         row = response.json()[0]
@@ -617,6 +626,9 @@ class DatabaseService:
         return row
 
     async def update_api_key(self, key_id: str, payload: dict) -> dict:
+        payload = dict(payload)
+        if payload.get("key_value"):
+            payload["key_value"] = encrypt_api_key(str(payload["key_value"]))
         existing = await self._request("GET", "api_keys", params={"select": "service", "id": f"eq.{key_id}", "limit": "1"})
         service = existing.json()[0]["service"] if existing.json() else None
         response = await self._request("PATCH", "api_keys", params={"id": f"eq.{key_id}"}, json=payload)
@@ -673,6 +685,10 @@ class DatabaseService:
         key_id = chosen["id"]
         self._api_key_inflight[key_id] = self._api_key_inflight.get(key_id, 0) + 1
         self._api_key_local_usage[key_id] = self._api_key_local_usage.get(key_id, 0) + 1
+        # Issue #7: the cache keeps the ciphertext; only the returned copy
+        # is decrypted, in memory, for the provider call.
+        chosen = dict(chosen)
+        chosen["key_value"] = decrypt_api_key(str(chosen.get("key_value") or ""))
         return chosen
 
     def _release_api_key(self, key_id: str) -> None:
