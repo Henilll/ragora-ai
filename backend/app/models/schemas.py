@@ -39,7 +39,7 @@ class AuthUser(BaseModel):
 
 
 class AdminApiKeyCreate(BaseModel):
-    service: Literal["groq", "mistral"]
+    service: Literal["groq", "mistral", "gemini"]
     name: str = Field(min_length=2)
     key_value: str = Field(min_length=10)
     weight: int = Field(default=1, ge=1, le=100)
@@ -55,7 +55,7 @@ class AdminApiKeyUpdate(BaseModel):
 
 class AdminApiKey(BaseModel):
     id: str
-    service: Literal["groq", "mistral"]
+    service: Literal["groq", "mistral", "gemini"]
     name: str
     key_value: str
     is_enabled: bool

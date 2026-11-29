@@ -291,6 +291,21 @@ class DatabaseService:
         )
         return response.json()
 
+    async def list_backup_chunks(self, limit: int = 1000, offset: int = 0) -> list[dict]:
+        # Rows saved by supabase/gemini_embedding_migration.sql before the
+        # old 1024-dim chunks were deleted. Used only by the re-embed script.
+        response = await self._request(
+            "GET",
+            "document_chunks_mistral_backup",
+            params={
+                "select": "id,document_id,user_id,chunk_text",
+                "order": "document_id,id",
+                "limit": str(limit),
+                "offset": str(offset),
+            },
+        )
+        return response.json()
+
     async def insert_chat(self, user_id: str, message: str, role: str) -> None:
         await self._request("POST", "chats", json={"user_id": user_id, "message": message, "role": role})
 

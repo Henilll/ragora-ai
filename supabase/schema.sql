@@ -64,7 +64,7 @@ create table if not exists public.document_chunks (
   user_id text not null,
   document_id uuid not null references public.documents(id) on delete cascade,
   chunk_text text not null,
-  embedding vector(1024) not null,
+  embedding vector(768) not null,
   created_at timestamptz not null default now()
 );
 
@@ -161,7 +161,7 @@ create index if not exists widget_chats_widget_visitor_idx
   on public.widget_chats (widget_id, visitor_id, timestamp asc);
 
 create or replace function public.match_document_chunks(
-  query_embedding vector(1024),
+  query_embedding vector(768),
   match_user_id text,
   match_count integer default 12
 )

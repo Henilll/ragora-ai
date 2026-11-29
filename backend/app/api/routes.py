@@ -591,7 +591,7 @@ async def admin_api_keys(
     admin: dict = Depends(get_admin_user),
     db: DatabaseService = Depends(get_db),
 ) -> list[dict]:
-    if service and service not in {"groq", "mistral"}:
+    if service and service not in {"groq", "mistral", "gemini"}:
         raise HTTPException(status_code=400, detail="Unsupported service.")
     return await db.list_api_keys(service=service)
 

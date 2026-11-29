@@ -1,4 +1,5 @@
 import asyncio
+import os
 
 import httpx
 
@@ -6,72 +7,126 @@ from app.core.config import Settings
 from app.services.db import DatabaseService
 from app.services.errors import ExternalServiceError
 
+# Google Gemini, free tier, no card needed for the API key.
+# text-embedding-004 outputs 768-dim vectors.
+# REST API: POST /v1beta/models/text-embedding-004:batchEmbedContents
+# with header x-goog-api-key. Documents use RETRIEVAL_DOCUMENT,
+# questions use RETRIEVAL_QUERY - mixing them hurts recall.
+_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
+_GEMINI_MODEL = "models/text-embedding-004"
+_EXPECTED_DIMENSION = 768
+
 
 class EmbeddingService:
     def __init__(self, settings: Settings, db: DatabaseService | None = None) -> None:
         self._settings = settings
         self._db = db
         self._client = httpx.AsyncClient(
-            base_url="https://api.mistral.ai/v1",
+            base_url=_GEMINI_BASE_URL,
             timeout=60,
+            # Ignore proxy env vars: a malformed NO_PROXY entry (e.g. a
+            # bracketed IPv6 address) makes httpx fail at client creation.
+            trust_env=False,
         )
 
     async def close(self) -> None:
         await self._client.aclose()
+
+    def _resolve_api_key(self, key_row: dict | None) -> str:
+        if key_row and key_row.get("key_value"):
+            return str(key_row["key_value"])
+        return (
+            self._settings.gemini_api_key
+            or os.environ.get("GOOGLE_API_KEY", "")
+            or os.environ.get("GEMINI_API_KEY", "")
+        )
 
     async def embed_texts(self, texts: list[str], batch_size: int = 32) -> list[list[float]]:
         if not texts:
             return []
 
         batches = [texts[i : i + batch_size] for i in range(0, len(texts), batch_size)]
-        # Limit concurrency to 4 batches at once. Previously all batches
-        # fired at once, which hit Mistral rate limits on large PDFs.
-        semaphore = asyncio.Semaphore(4)
+        # Free tier rate limits are tight, so only 2 batches in flight at once.
+        semaphore = asyncio.Semaphore(2)
 
         async def _limited(batch: list[str]) -> list[list[float]]:
             async with semaphore:
-                return await self._embed_batch(batch)
+                return await self._embed_batch(batch, task_type="RETRIEVAL_DOCUMENT")
 
         results = await asyncio.gather(*(_limited(batch) for batch in batches))
         return [embedding for batch in results for embedding in batch]
 
     async def embed_query(self, text: str) -> list[float]:
-        embeddings = await self.embed_texts([text], batch_size=1)
+        embeddings = await self._embed_batch([text], task_type="RETRIEVAL_QUERY")
         return embeddings[0]
 
-    async def _embed_batch(self, texts: list[str]) -> list[list[float]]:
+    async def _embed_batch(self, texts: list[str], task_type: str) -> list[list[float]]:
         failed_key_ids: set[str] = set()
         last_error: ExternalServiceError | None = None
 
         for _ in range(8):
-            key_row = await self._db.choose_api_key("mistral", self._settings.key_rotation_cache_seconds, failed_key_ids) if self._db else None
-            api_key = (key_row or {}).get("key_value") or self._settings.mistral_api_key
-            response = await self._client.post(
-                "/embeddings",
-                headers={"Authorization": f"Bearer {api_key}"},
-                json={"model": "mistral-embed", "input": texts},
-            )
-            try:
-                response.raise_for_status()
-            except httpx.HTTPStatusError as exc:
+            key_row = await self._db.choose_api_key("gemini", self._settings.key_rotation_cache_seconds, failed_key_ids) if self._db else None
+            api_key = self._resolve_api_key(key_row)
+            if not api_key:
+                raise ExternalServiceError(
+                    "Gemini",
+                    None,
+                    "No Gemini API key is configured. Set GEMINI_API_KEY on the backend host (free key from Google AI Studio, no card needed).",
+                )
+            # Retry rate limits / transient errors on the same key, rotate
+            # only on auth / bad-request errors where the key itself is bad.
+            for attempt in range(5):
+                response = await self._client.post(
+                    "/models/text-embedding-004:batchEmbedContents",
+                    headers={"x-goog-api-key": api_key},
+                    json={
+                        "requests": [
+                            {
+                                "model": _GEMINI_MODEL,
+                                "content": {"parts": [{"text": text}]},
+                                "taskType": task_type,
+                            }
+                            for text in texts
+                        ]
+                    },
+                )
+                if response.status_code == 200:
+                    break
+                if response.status_code in (429, 500, 502, 503):
+                    last_error = ExternalServiceError("Gemini", response.status_code, response.text)
+                    await asyncio.sleep(2 ** attempt)
+                    continue
+                # 400 / 401 / 403: bad key or bad request, try the next key.
                 if self._db and key_row:
                     failed_key_ids.add(key_row["id"])
-                    await self._db.record_api_key_failure(key_row["id"], exc.response.text)
-                    last_error = ExternalServiceError("Mistral", exc.response.status_code, exc.response.text)
-                    continue
-                raise ExternalServiceError(
-                    service="Mistral",
-                    status_code=exc.response.status_code,
-                    detail=exc.response.text,
-                ) from exc
-            if self._db and key_row:
-                await self._db.record_api_key_success(key_row["id"])
-            break
+                    await self._db.record_api_key_failure(key_row["id"], response.text)
+                last_error = ExternalServiceError("Gemini", response.status_code, response.text)
+                break
+            else:
+                # All 5 attempts were 429 / 5xx on this key, try the next key.
+                continue
+            if response.status_code == 200:
+                if self._db and key_row:
+                    await self._db.record_api_key_success(key_row["id"])
+                break
+            # Non-retryable error on this key, loop to the next key.
+            continue
         else:
             if last_error:
                 raise last_error
-            raise ExternalServiceError("Mistral", None, "No enabled Mistral API key is available.")
+            raise ExternalServiceError("Gemini", None, "No enabled Gemini API key is available.")
 
         payload = response.json()
-        ordered = sorted(payload["data"], key=lambda item: item["index"])
-        return [item["embedding"] for item in ordered]
+        embeddings = [item["embedding"]["values"] for item in payload.get("embeddings", [])]
+        if len(embeddings) != len(texts):
+            raise ExternalServiceError(
+                "Gemini", None,
+                f"Gemini returned {len(embeddings)} embeddings for {len(texts)} texts.",
+            )
+        for embedding in embeddings:
+            if len(embedding) != _EXPECTED_DIMENSION:
+                raise ExternalServiceError(
+                    "Gemini", None,
+                    f"Gemini returned {len(embedding)}-dim embeddings, expected {_EXPECTED_DIMENSION}.",
+                )
+        return embeddings
