@@ -450,15 +450,26 @@ async def google_auth(
 ) -> AuthResponse:
     rate_limit_ip(request, "auth-google", limit=20, window_seconds=600)
     profile = await verify_google_id_token(payload.id_token, settings)
+    # Issue #11: a Google account with an unverified email must not sign
+    # in, matching the supabase_auth gate below.
+    if not profile["email_verified"]:
+        raise HTTPException(status_code=403, detail="Please verify your Google account email before signing in.")
     user = await db.get_user_by_email(profile["email"])
     if user:
+        # Issue #11: never let a Google sign-in overwrite a different
+        # linked Google account - that would hand the row to whoever
+        # controls the other Google account. Linking an email/password
+        # account with no google_sub yet is allowed; the provider stays
+        # as it was so password sign-in keeps working.
+        stored_sub = user.get("google_sub") or ""
+        if stored_sub and stored_sub != profile["google_sub"]:
+            raise HTTPException(status_code=409, detail="This email is already linked to a different Google account.")
         user = await db.update_user(
             user["id"],
             {
                 "name": profile["name"],
-                "provider": "google",
                 "avatar_url": profile["avatar_url"],
-                "email_verified": profile["email_verified"],
+                "email_verified": True,
                 "google_sub": profile["google_sub"],
             },
         )
