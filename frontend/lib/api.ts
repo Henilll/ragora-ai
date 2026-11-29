@@ -96,7 +96,7 @@ export type AdminOverview = {
 
 export type AdminApiKey = {
   id: string;
-  service: "groq" | "mistral";
+  service: "groq" | "mistral" | "gemini";
   name: string;
   key_value: string;
   is_enabled: boolean;
@@ -327,7 +327,7 @@ export function getAdminApiKeys() {
 }
 
 export function createAdminApiKey(payload: {
-  service: "groq" | "mistral";
+  service: "groq" | "mistral" | "gemini";
   name: string;
   key_value: string;
   weight: number;

@@ -17,7 +17,7 @@ create table if not exists public.users (
 
 create table if not exists public.api_keys (
   id uuid primary key default gen_random_uuid(),
-  service text not null check (service in ('groq', 'mistral')),
+  service text not null check (service in ('groq', 'mistral', 'gemini')),
   name text not null,
   key_value text not null,
   is_enabled boolean not null default true,

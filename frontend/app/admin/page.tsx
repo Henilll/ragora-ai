@@ -35,7 +35,7 @@ import { getSession } from "@/lib/auth";
 import { RagoraMark } from "@/components/RagoraLogo";
 
 type NewApiKeyForm = {
-  service: "groq" | "mistral";
+  service: "groq" | "mistral" | "gemini";
   name: string;
   key_value: string;
   weight: number;
@@ -90,6 +90,7 @@ export default function AdminPage() {
     return {
       groq: keys.filter((key) => key.service === "groq"),
       mistral: keys.filter((key) => key.service === "mistral"),
+      gemini: keys.filter((key) => key.service === "gemini"),
     };
   }, [keys]);
 
@@ -214,9 +215,10 @@ export default function AdminPage() {
                   </div>
                 </div>
                 <div className="space-y-3">
-                  <select className="auth-input" value={form.service} onChange={(event) => setForm({ ...form, service: event.target.value as "groq" | "mistral" })}>
+                  <select className="auth-input" value={form.service} onChange={(event) => setForm({ ...form, service: event.target.value as "groq" | "mistral" | "gemini" })}>
                     <option value="groq">Groq LLM</option>
                     <option value="mistral">Mistral Embeddings</option>
+                    <option value="gemini">Gemini Embeddings</option>
                   </select>
                   <input className="auth-input" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Production key 1" required />
                   <input className="auth-input" value={form.key_value} onChange={(event) => setForm({ ...form, key_value: event.target.value })} placeholder="Paste API key" required />
@@ -236,13 +238,13 @@ export default function AdminPage() {
               </form>
 
               <div className="space-y-5">
-                {(["groq", "mistral"] as const).map((service) => (
+                {(["groq", "mistral", "gemini"] as const).map((service) => (
                   <section key={service} className="rounded-xl border border-white/10 bg-white/[0.035] p-5">
                     <div className="mb-4 flex items-center justify-between gap-3">
                       <div>
                         <p className="text-lg font-semibold capitalize text-white">{service} key pool</p>
                         <p className="text-sm text-slate-500">
-                          {service === "groq" ? "Used for answer generation and streaming." : "Used for document and query embeddings."}
+                          {service === "groq" ? "Used for answer generation and streaming." : service === "gemini" ? "Used for document and query embeddings." : "Used for document and query embeddings."}
                         </p>
                       </div>
                       <span className="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs text-slate-300">
