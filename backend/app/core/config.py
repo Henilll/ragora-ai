@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     bootstrap_admin_email: str = ""  # Only bootstrapped when both email and password are set.
     bootstrap_admin_password: str = ""  # Required with bootstrap_admin_email. No default on purpose.
     key_rotation_cache_seconds: int = 30
+    api_key_encryption_key: str = ""  # Issue #7: Fernet key encrypting api_keys.key_value at rest. Generate with Fernet.generate_key(); if empty, keys are stored as before (plaintext) - set it, then run backend/scripts/encrypt_api_keys.py once.
     widget_asset_bucket: str = "ragora-widget-assets"
     email_verification_minutes: int = 10
     password_reset_minutes: int = 60
