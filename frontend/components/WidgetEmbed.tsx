@@ -125,7 +125,7 @@ function LogoMark({ form, className }: { form: WidgetForm; className?: string })
   const logoUrl = form.logo_url.trim();
   const showImage = logoUrl && failedUrl !== logoUrl;
   return showImage ? (
-    <img src={logoUrl} alt="" className={className ?? "h-full w-full object-contain bg-white p-1"} onError={() => setFailedUrl(logoUrl)} />
+    <img src={logoUrl} alt="" className={className ?? "h-full w-full object-contain"} onError={() => setFailedUrl(logoUrl)} />
   ) : (
     <>{form.icon_label || "AI"}</>
   );
@@ -243,7 +243,7 @@ function WidgetPreview({ form }: { form: WidgetForm }) {
             {isMobile && <div className="mx-auto mt-2 h-1 w-9 rounded-full" style={{ background: isDark ? "#262C36" : "#D8D2C4" }} />}
             <div style={{ height: 4, background: form.accent_color }} />
             <div className="flex items-center gap-3 px-4 py-3" style={{ background: form.secondary_color, color: headerText }}>
-              <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-lg text-xs font-bold" style={{ background: form.logo_url ? "#ffffff" : form.accent_color, color: accentText }}>
+              <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-lg text-xs font-bold" style={{ background: form.logo_url ? "transparent" : form.accent_color, color: accentText }}>
                 <LogoMark form={form} />
               </div>
               <div className="min-w-0">
@@ -254,7 +254,7 @@ function WidgetPreview({ form }: { form: WidgetForm }) {
             </div>
             <div className="space-y-3 p-4">
               <div className="flex items-start gap-2">
-                <div className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-lg text-[11px] font-bold" style={{ background: form.logo_url ? "#ffffff" : form.accent_color, color: accentText }}>
+                <div className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-lg text-[11px] font-bold" style={{ background: form.logo_url ? "transparent" : form.accent_color, color: accentText }}>
                   <LogoMark form={form} />
                 </div>
                 <div className="flex-1 rounded-lg px-3 py-2 text-xs leading-5" style={{ background: botBubble, border: `1px solid ${botBorder}`, borderLeft: `3px solid ${form.accent_color}` }}>
@@ -328,7 +328,7 @@ function WidgetPreview({ form }: { form: WidgetForm }) {
               style={{
                 width: Math.max(30, Math.round(activeLauncherSize * 0.62)),
                 height: Math.max(30, Math.round(activeLauncherSize * 0.62)),
-                background: form.logo_url ? "#ffffff" : "rgba(255,255,255,0.38)",
+                background: form.logo_url ? "transparent" : "rgba(255,255,255,0.38)",
               }}
             >
               {form.logo_url ? <LogoMark form={form} /> : <MessageCircle size={Math.max(16, Math.round(activeLauncherSize * 0.3))} />}
@@ -697,7 +697,7 @@ export function WidgetEmbed({ userId }: Props) {
               <button
                 type="button"
                 className="group relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg border border-white/10 text-sm font-bold text-white"
-                style={{ background: form.logo_url ? "#ffffff" : (form.accent_color || "var(--accent)") }}
+                style={{ background: form.logo_url ? "transparent" : (form.accent_color || "var(--accent)") }}
                 onClick={() => logoInputRef.current?.click()}
                 aria-label="Upload widget logo"
               >
