@@ -262,6 +262,18 @@ export async function deleteDocument(userId: string, documentId: string) {
   }
 }
 
+export async function retryDocumentEmbedding(documentId: string) {
+  const token = getAccessToken();
+  const response = await fetch(`${API_BASE_URL}/documents/${documentId}/retry-embedding`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
+  if (!response.ok) {
+    throw new Error(await errorMessage(response));
+  }
+  return response.json() as Promise<{ document_id: string; file_name: string; chunk_count: number }>;
+}
+
 export async function streamChat(
   userId: string,
   message: string,

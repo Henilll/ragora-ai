@@ -56,6 +56,10 @@ create table if not exists public.documents (
   file_hash text not null default '',
   status text not null default 'ready' check (status in ('processing', 'ready', 'failed')),
   chunk_count integer not null default 0,
+  -- Issue #9: extracted text kept durably so a document stuck in
+  -- processing (background embedding killed after the upload response)
+  -- can be re-embedded without the original file, via retry-embedding.
+  extracted_text text,
   created_at timestamptz not null default now()
 );
 

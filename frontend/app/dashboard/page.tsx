@@ -25,7 +25,7 @@ import { WidgetEmbed } from "@/components/WidgetEmbed";
 import { WidgetHistoryPanel } from "@/components/WidgetHistoryPanel";
 import { RagoraLogo, RagoraMark } from "@/components/RagoraLogo";
 import type { ChatMessage, DocumentItem, WidgetAnalytics, WidgetHistory } from "@/lib/api";
-import { deleteDocument, getAnalytics, getDocuments, getHistory, getWidgetHistory, widgetHistoryExportUrl } from "@/lib/api";
+import { deleteDocument, getAnalytics, getDocuments, getHistory, getWidgetHistory, retryDocumentEmbedding, widgetHistoryExportUrl } from "@/lib/api";
 import { clearSession, getSession } from "@/lib/auth";
 
 type View = "overview" | "builder" | "playground";
@@ -110,6 +110,12 @@ export default function DashboardPage() {
     setDocuments((c) => c.filter((d) => d.id !== docId));
   }
 
+  async function handleRetryDocument(docId: string) {
+    if (!userId) return;
+    await retryDocumentEmbedding(docId);
+    setDocuments((c) => c.map((d) => (d.id === docId ? { ...d, status: "processing" as const } : d)));
+  }
+
   function logout() {
     clearSession();
     router.replace("/login");
@@ -155,7 +161,7 @@ export default function DashboardPage() {
   const sourcesBlock = (
     <div className="flex flex-col gap-3">
       <FileUpload userId={userId} onUploaded={() => refreshAll(userId)} />
-      <DocumentList documents={documents} onDelete={handleDeleteDocument} />
+      <DocumentList documents={documents} onDelete={handleDeleteDocument} onRetry={handleRetryDocument} />
     </div>
   );
 

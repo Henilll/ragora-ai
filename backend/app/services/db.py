@@ -1,4 +1,5 @@
 from datetime import datetime
+import logging
 import random
 import secrets
 from uuid import uuid4
@@ -8,6 +9,8 @@ import httpx
 from app.core.config import Settings
 from app.services.errors import ExternalServiceError
 from app.services.key_crypto import decrypt_api_key, encrypt_api_key
+
+logger = logging.getLogger("ragora")
 
 
 def _vector_literal(values: list[float]) -> str:
@@ -49,21 +52,52 @@ class DatabaseService:
         await self._client.aclose()
         await self._storage_client.aclose()
 
-    async def create_document(self, user_id: str, file_name: str, file_hash: str = "", status: str = "processing") -> str:
+    async def create_document(self, user_id: str, file_name: str, file_hash: str = "", status: str = "processing", extracted_text: str = "") -> str:
         document_id = str(uuid4())
-        await self._request(
-            "POST",
-            "documents",
-            json={
-                "id": document_id,
-                "user_id": user_id,
-                "file_name": file_name,
-                "file_hash": file_hash,
-                "chunk_count": 0,
-                "status": status,
-            },
-        )
+        payload = {
+            "id": document_id,
+            "user_id": user_id,
+            "file_name": file_name,
+            "file_hash": file_hash,
+            "chunk_count": 0,
+            "status": status,
+            # Issue #9: stored so a stuck upload can be re-embedded
+            # without the original file.
+            "extracted_text": extracted_text,
+        }
+        try:
+            await self._request("POST", "documents", json=payload)
+        except ExternalServiceError as exc:
+            # The migration adding extracted_text has not run yet: retry
+            # without it so uploads keep working, and log the gap.
+            if "extracted_text" not in (exc.detail or ""):
+                raise
+            logger.warning("documents.extracted_text column missing - run supabase/document_extracted_text_migration.sql; upload continues without retry support")
+            payload.pop("extracted_text")
+            await self._request("POST", "documents", json=payload)
         return document_id
+
+    async def get_document(self, user_id: str, document_id: str) -> dict | None:
+        response = await self._request(
+            "GET",
+            "documents",
+            params={"select": "*", "user_id": f"eq.{user_id}", "id": f"eq.{document_id}", "limit": "1"},
+        )
+        rows = response.json()
+        return rows[0] if rows else None
+
+    async def update_document_extracted_text(self, document_id: str, extracted_text: str) -> None:
+        try:
+            await self._request(
+                "PATCH",
+                "documents",
+                params={"id": f"eq.{document_id}"},
+                json={"extracted_text": extracted_text},
+            )
+        except ExternalServiceError as exc:
+            if "extracted_text" not in (exc.detail or ""):
+                raise
+            logger.warning("documents.extracted_text column missing - run supabase/document_extracted_text_migration.sql; re-upload continues without retry support")
 
     async def get_user_by_email(self, email: str) -> dict | None:
         response = await self._request(

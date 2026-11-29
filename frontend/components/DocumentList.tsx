@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, FileCode2, File, Trash2 } from "lucide-react";
+import { FileText, FileCode2, File, RotateCcw, Trash2 } from "lucide-react";
 
 function fileIcon(name: string) {
   const ext = name.split(".").pop()?.toLowerCase();
@@ -13,9 +13,10 @@ import type { DocumentItem } from "@/lib/api";
 type Props = {
   documents: DocumentItem[];
   onDelete: (documentId: string) => Promise<void>;
+  onRetry?: (documentId: string) => Promise<void>;
 };
 
-export function DocumentList({ documents, onDelete }: Props) {
+export function DocumentList({ documents, onDelete, onRetry }: Props) {
   const readyCount = documents.filter((document) => (document.status ?? "ready") === "ready").length;
 
   return (
@@ -83,6 +84,36 @@ export function DocumentList({ documents, onDelete }: Props) {
                   </p>
                 </div>
               </div>
+              {(document.status === "processing" || document.status === "failed") && onRetry && (
+                <button
+                  type="button"
+                  onClick={() => void onRetry(document.id)}
+                  aria-label={`Retry embedding ${document.file_name}`}
+                  title="Retry embedding"
+                  style={{
+                    width: 28,
+                    height: 28,
+                    display: "grid",
+                    placeItems: "center",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "transparent",
+                    color: "var(--text-tertiary)",
+                    cursor: "pointer",
+                    flexShrink: 0,
+                  }}
+                  onMouseEnter={(e) => {
+                    (e.currentTarget as HTMLButtonElement).style.background = "rgba(232,73,15,0.12)";
+                    (e.currentTarget as HTMLButtonElement).style.color = "var(--accent-light)";
+                  }}
+                  onMouseLeave={(e) => {
+                    (e.currentTarget as HTMLButtonElement).style.background = "transparent";
+                    (e.currentTarget as HTMLButtonElement).style.color = "var(--text-tertiary)";
+                  }}
+                >
+                  <RotateCcw size={13} />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => { if (window.confirm(`Delete "${document.file_name}"? It will stop answering from this source.`)) void onDelete(document.id); }}
