@@ -9,8 +9,10 @@ import {
   Bot,
   CheckCircle2,
   Database,
+  Globe,
   KeyRound,
   Loader2,
+  MapPin,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -26,10 +28,12 @@ import {
   getAdminApiKeys,
   getAdminOverview,
   getAdminUsers,
+  getAdminVisitors,
   updateAdminApiKey,
   type AdminApiKey,
   type AdminOverview,
   type AdminUser,
+  type AdminVisitors,
 } from "@/lib/api";
 import { getSession } from "@/lib/auth";
 import { RagoraMark } from "@/components/RagoraLogo";
@@ -78,6 +82,7 @@ function Metric({
 
 export default function AdminPage() {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [visitors, setVisitors] = useState<AdminVisitors | null>(null);
   const [keys, setKeys] = useState<AdminApiKey[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [form, setForm] = useState(emptyKey);
@@ -85,6 +90,20 @@ export default function AdminPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const session = typeof window !== "undefined" ? getSession() : null;
+
+  const regionNames = useMemo(
+    () => new Intl.DisplayNames(["en"], { type: "region" }),
+    []
+  );
+
+  function countryName(code: string) {
+    if (!code) return "Unknown";
+    try {
+      return regionNames.of(code) ?? code;
+    } catch {
+      return code;
+    }
+  }
 
   const groupedKeys = useMemo(() => {
     return {
@@ -102,12 +121,14 @@ export default function AdminPage() {
     setLoading(true);
     setError(null);
     try {
-      const [nextOverview, nextKeys, nextUsers] = await Promise.all([
+      const [nextOverview, nextVisitors, nextKeys, nextUsers] = await Promise.all([
         getAdminOverview(),
+        getAdminVisitors(),
         getAdminApiKeys(),
         getAdminUsers(),
       ]);
       setOverview(nextOverview);
+      setVisitors(nextVisitors);
       setKeys(nextKeys);
       setUsers(nextUsers);
     } catch (err) {
@@ -201,6 +222,93 @@ export default function AdminPage() {
               <Metric icon={Bot} label="Live widgets" value={`${overview?.live_widgets ?? 0}/${overview?.widgets ?? 0}`} />
               <Metric icon={Activity} label="Widget messages" value={overview?.widget_messages ?? 0} />
               <Metric icon={KeyRound} label="Enabled keys" value={`${overview?.enabled_api_keys ?? 0}/${overview?.api_keys ?? 0}`} />
+            </section>
+
+            <section className="rounded-xl border border-white/10 bg-white/[0.035] p-5">
+              <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div className="flex items-center gap-2">
+                  <Globe className="h-4 w-4 text-[#FF6B2C]" />
+                  <div>
+                    <p className="font-semibold text-white">Visitors</p>
+                    <p className="text-xs text-slate-500">
+                      Unique visitors who chatted on any widget in the last {visitors?.days ?? 90} days, and where they are from.
+                      Country and city come from the visitor&apos;s network location when they chat; older chats show as Unknown.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <Metric icon={Users} label="Total visitors" value={visitors?.total_visitors ?? 0} />
+                <Metric icon={Activity} label="Today (UTC)" value={visitors?.visitors_today ?? 0} />
+                <Metric icon={Globe} label="Last 7 days" value={visitors?.visitors_7d ?? 0} />
+                <Metric icon={MapPin} label="Last 30 days" value={visitors?.visitors_30d ?? 0} />
+              </div>
+
+              {visitors && visitors.by_country.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-white/10 bg-black/20 p-4 text-sm text-slate-500">
+                  No visitors yet in the last {visitors.days} days. Locations appear here once visitors chat on a widget.
+                </div>
+              ) : (
+                <div className="grid gap-5 lg:grid-cols-2">
+                  <div>
+                    <p className="mb-3 text-sm font-semibold text-white">Visitors by country</p>
+                    <div className="space-y-2">
+                      {(visitors?.by_country ?? []).map((row) => {
+                        const top = visitors?.by_country[0]?.visitors ?? 1;
+                        return (
+                          <div key={row.country_code || "unknown"} className="rounded-lg border border-white/10 bg-slate-950/45 px-3 py-2.5">
+                            <div className="flex items-center justify-between gap-3 text-sm">
+                              <span className="font-medium text-white">
+                                {countryName(row.country_code)}
+                                {row.country_code && <span className="ml-2 text-xs text-slate-500">{row.country_code}</span>}
+                              </span>
+                              <span className="text-slate-300">{row.visitors} visitor{row.visitors === 1 ? "" : "s"} · {row.messages} messages</span>
+                            </div>
+                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+                              <div className="h-full rounded-full bg-[#FF6B2C]" style={{ width: `${Math.max(4, Math.round((row.visitors / top) * 100))}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="mb-3 text-sm font-semibold text-white">Recent visitors</p>
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[420px] text-left text-sm">
+                        <thead className="text-xs uppercase tracking-[0.04em] text-slate-500">
+                          <tr>
+                            <th className="pb-2">Visitor</th>
+                            <th className="pb-2">From</th>
+                            <th className="pb-2">Last seen</th>
+                            <th className="pb-2">Messages</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/10">
+                          {(visitors?.recent_visitors ?? []).map((visitor) => (
+                            <tr key={visitor.visitor_id}>
+                              <td className="py-2.5 pr-2">
+                                <p className="font-mono text-xs text-white">{visitor.visitor_id.slice(0, 8)}…</p>
+                                <p className="font-mono text-[11px] text-slate-500">{visitor.widget_id.slice(0, 12)}…</p>
+                              </td>
+                              <td className="py-2.5 pr-2 text-slate-300">
+                                {visitor.city ? `${visitor.city}, ` : ""}{countryName(visitor.country_code)}
+                              </td>
+                              <td className="py-2.5 pr-2 text-slate-400">{new Date(visitor.last_seen).toLocaleString()}</td>
+                              <td className="py-2.5 text-slate-300">{visitor.messages}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {(visitors?.recent_visitors.length ?? 0) === 0 && (
+                      <p className="mt-2 text-xs text-slate-500">No recent visitors to show.</p>
+                    )}
+                  </div>
+                </div>
+              )}
             </section>
 
             <section className="grid gap-5 xl:grid-cols-[380px_1fr]">

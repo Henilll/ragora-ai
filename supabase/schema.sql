@@ -122,8 +122,13 @@ create table if not exists public.widget_chats (
   token_count integer not null default 0,
   latency_ms integer,
   had_answer boolean,
+  country_code text,
+  city text,
   timestamp timestamptz not null default now()
 );
+
+create index if not exists widget_chats_timestamp_idx
+  on public.widget_chats (timestamp desc);
 
 create index if not exists documents_user_created_idx
   on public.documents (user_id, created_at desc);

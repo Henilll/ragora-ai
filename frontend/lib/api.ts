@@ -94,6 +94,32 @@ export type AdminOverview = {
   enabled_api_keys: number;
 };
 
+export type AdminVisitorCountry = {
+  country_code: string;
+  visitors: number;
+  messages: number;
+};
+
+export type AdminRecentVisitor = {
+  visitor_id: string;
+  widget_id: string;
+  country_code: string;
+  city: string;
+  first_seen: string;
+  last_seen: string;
+  messages: number;
+};
+
+export type AdminVisitors = {
+  days: number;
+  total_visitors: number;
+  visitors_today: number;
+  visitors_7d: number;
+  visitors_30d: number;
+  by_country: AdminVisitorCountry[];
+  recent_visitors: AdminRecentVisitor[];
+};
+
 export type AdminApiKey = {
   id: string;
   service: "groq" | "mistral" | "gemini";
@@ -328,6 +354,10 @@ export async function streamChat(
 
 export function getAdminOverview() {
   return jsonRequest<AdminOverview>("/admin/overview");
+}
+
+export function getAdminVisitors(days = 90) {
+  return jsonRequest<AdminVisitors>(`/admin/visitors?days=${days}`);
 }
 
 export function getAdminUsers() {
