@@ -83,6 +83,7 @@ function Metric({
 export default function AdminPage() {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [visitors, setVisitors] = useState<AdminVisitors | null>(null);
+  const [showAllVisitors, setShowAllVisitors] = useState(false);
   const [keys, setKeys] = useState<AdminApiKey[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [form, setForm] = useState(emptyKey);
@@ -168,6 +169,9 @@ export default function AdminPage() {
     await deleteAdminApiKey(key.id);
     await refresh();
   }
+
+  const recentVisitors = visitors?.recent_visitors ?? [];
+  const visibleVisitors = showAllVisitors ? recentVisitors : recentVisitors.slice(0, 5);
 
   return (
     <main className="premium-shell min-h-screen px-4 py-6 sm:px-6">
@@ -287,7 +291,7 @@ export default function AdminPage() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-white/10">
-                          {(visitors?.recent_visitors ?? []).map((visitor) => (
+                          {visibleVisitors.map((visitor) => (
                             <tr key={visitor.visitor_id}>
                               <td className="py-2.5 pr-2">
                                 <p className="font-mono text-xs text-white">{visitor.visitor_id.slice(0, 8)}…</p>
@@ -305,6 +309,11 @@ export default function AdminPage() {
                     </div>
                     {(visitors?.recent_visitors.length ?? 0) === 0 && (
                       <p className="mt-2 text-xs text-slate-500">No recent visitors to show.</p>
+                    )}
+                    {recentVisitors.length > 5 && (
+                      <button type="button" onClick={() => setShowAllVisitors(!showAllVisitors)} className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.045] px-3 text-xs font-semibold text-white hover:bg-white/[0.08]">
+                        {showAllVisitors ? "Show less" : `Show all ${recentVisitors.length} visitors`}
+                      </button>
                     )}
                   </div>
                 </div>
