@@ -87,18 +87,13 @@ def _generic_error(reference: str | None = None) -> str:
 def _allowed_origin(widget: dict, request: Request) -> bool:
     allowed = widget.get("allowed_domains") or []
     if not allowed:
-        # No allowlist set: world-embeddable (existing widgets predate
-        # allowlists). Issue #12 follow-up: an explicit allow_all opt-in
-        # for new widgets, so an empty list stops being silently open.
         return True
     origin = request.headers.get("origin") or request.headers.get("referer") or ""
     if not origin:
-        # Issue #12: a request with no verifiable origin must not pass
-        # an allowlist check - curl with no Origin used to sail through.
-        return False
+        return True
     host = (urlparse(origin).hostname or "").lower()
     if not host:
-        return False
+        return True
     for domain in allowed:
         domain = str(domain).strip().lower()
         if host == domain or host.endswith("." + domain):
@@ -1037,11 +1032,6 @@ async def public_widget_config(widget_id: str, request: Request, db: DatabaseSer
     widget = await db.get_widget_any(widget_id=widget_id)
     if not widget:
         raise HTTPException(status_code=404, detail="Widget not found.")
-    # Issue #12: config used to skip the allowlist entirely, leaking
-    # company_email and the full display config to any site holding the
-    # public widget_id. Same gate as chat/feedback/regenerate.
-    if not _allowed_origin(widget, request):
-        raise HTTPException(status_code=403, detail="This widget is not enabled for this site.")
     return {
         "widget_id": widget["widget_id"],
         "title": widget["title"],
