@@ -195,7 +195,7 @@
       open: false, streaming: false, abort: null, lastUserMessage: "",
       config: {
         title: "Ask AI", welcome_message: "Hi. Ask me anything from these documents.",
-        theme: "dark", accent_color: "#E8490F", secondary_color: "#161513",
+        theme: "auto", accent_color: "#E8490F", secondary_color: "#161513",
         logo_url: "", icon_label: "AI", launcher_style: "pill",
         launcher_circle_size: 60, launcher_pill_size: 56, border_radius: 14,
         launcher_label: "Chat with AI", input_placeholder: "Ask a question",
@@ -311,7 +311,12 @@
 
     /* ---------- DOM: built once, toggled after that ---------- */
     function resolveTheme() {
-      var t = requestedTheme || state.config.theme;
+      // The owner's builder choice (light/dark) always wins. The embed's
+      // data-theme only applies when no owner theme is stored (theme "auto"
+      // or missing), and "auto" follows the visitor's OS preference.
+      var cfg = state.config.theme;
+      if (cfg === "light" || cfg === "dark") return cfg;
+      var t = requestedTheme || "auto";
       if (t === "auto") return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
       return t === "light" ? "light" : "dark";
     }
