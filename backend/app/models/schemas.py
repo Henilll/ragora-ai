@@ -83,6 +83,32 @@ class AdminOverview(BaseModel):
     enabled_api_keys: int
 
 
+class AdminVisitorCountry(BaseModel):
+    country_code: str  # 2-letter code, "" when the visitor's country is unknown
+    visitors: int
+    messages: int
+
+
+class AdminRecentVisitor(BaseModel):
+    visitor_id: str
+    widget_id: str
+    country_code: str
+    city: str
+    first_seen: datetime
+    last_seen: datetime
+    messages: int
+
+
+class AdminVisitors(BaseModel):
+    days: int
+    total_visitors: int
+    visitors_today: int
+    visitors_7d: int
+    visitors_30d: int
+    by_country: list[AdminVisitorCountry]
+    recent_visitors: list[AdminRecentVisitor]
+
+
 class SignupResponse(BaseModel):
     email: str
     verification_required: bool = True

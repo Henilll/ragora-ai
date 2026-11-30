@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import logging
 import random
 import secrets
@@ -363,6 +363,8 @@ class DatabaseService:
         token_count: int = 0,
         latency_ms: int | None = None,
         had_answer: bool | None = None,
+        country_code: str | None = None,
+        city: str | None = None,
     ) -> None:
         await self._request(
             "POST",
@@ -376,6 +378,8 @@ class DatabaseService:
                 "token_count": token_count,
                 "latency_ms": latency_ms,
                 "had_answer": had_answer,
+                "country_code": country_code,
+                "city": city,
             },
         )
 
@@ -773,6 +777,78 @@ class DatabaseService:
             "widget_messages": len(widget_chats),
             "api_keys": len(keys),
             "enabled_api_keys": len([key for key in keys if key.get("is_enabled")]),
+        }
+
+    async def admin_visitors(self, days: int = 90) -> dict:
+        # Visitor stats from user-role widget chats in the last `days` days.
+        # One row per visitor question; a visitor's country/city come from
+        # their latest row. Rows recorded before the geo migration, or from
+        # non-Vercel traffic, have no country and group under "" (Unknown).
+        now = datetime.now(timezone.utc)
+        since = (now - timedelta(days=days)).isoformat()
+        rows = (await self._request(
+            "GET",
+            "widget_chats",
+            params={
+                "select": "visitor_id,widget_id,country_code,city,timestamp",
+                "role": "eq.user",
+                "timestamp": f"gte.{since}",
+                "order": "timestamp.desc",
+                "limit": "10000",
+            },
+        )).json()
+        visitors: dict[str, dict] = {}
+        for row in rows:
+            visitor_id = row.get("visitor_id") or ""
+            if not visitor_id:
+                continue
+            timestamp = row.get("timestamp") or ""
+            entry = visitors.get(visitor_id)
+            if entry is None:
+                visitors[visitor_id] = {
+                    "visitor_id": visitor_id,
+                    "widget_id": row.get("widget_id") or "",
+                    "country_code": (row.get("country_code") or "").upper(),
+                    "city": row.get("city") or "",
+                    "first_seen": timestamp,
+                    "last_seen": timestamp,
+                    "messages": 1,
+                }
+            else:
+                entry["messages"] += 1
+                if timestamp < entry["first_seen"]:
+                    entry["first_seen"] = timestamp
+                if timestamp > entry["last_seen"]:
+                    entry["last_seen"] = timestamp
+        today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        day7_start = now - timedelta(days=7)
+        day30_start = now - timedelta(days=30)
+
+        def _seen_at(value: str) -> datetime | None:
+            try:
+                return datetime.fromisoformat(value.replace("Z", "+00:00"))
+            except (ValueError, AttributeError):
+                return None
+
+        def _active_since(entry: dict, start: datetime) -> bool:
+            seen = _seen_at(entry["last_seen"])
+            return seen is not None and seen >= start
+
+        by_country: dict[str, dict] = {}
+        for entry in visitors.values():
+            code = entry["country_code"]
+            bucket = by_country.setdefault(code, {"country_code": code, "visitors": 0, "messages": 0})
+            bucket["visitors"] += 1
+            bucket["messages"] += entry["messages"]
+        recent = sorted(visitors.values(), key=lambda entry: entry["last_seen"], reverse=True)[:25]
+        return {
+            "days": days,
+            "total_visitors": len(visitors),
+            "visitors_today": sum(1 for entry in visitors.values() if _active_since(entry, today_start)),
+            "visitors_7d": sum(1 for entry in visitors.values() if _active_since(entry, day7_start)),
+            "visitors_30d": sum(1 for entry in visitors.values() if _active_since(entry, day30_start)),
+            "by_country": sorted(by_country.values(), key=lambda bucket: bucket["visitors"], reverse=True),
+            "recent_visitors": recent,
         }
 
     async def _request(self, method: str, path: str, **kwargs) -> httpx.Response:

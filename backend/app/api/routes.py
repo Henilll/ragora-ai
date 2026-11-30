@@ -7,7 +7,7 @@ import secrets
 import smtplib
 import time
 import uuid
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 from collections import Counter, defaultdict
 from collections.abc import AsyncIterator
 from datetime import datetime, timedelta
@@ -27,6 +27,7 @@ from app.models.schemas import (
     AdminApiKeyCreate,
     AdminApiKeyUpdate,
     AdminOverview,
+    AdminVisitors,
     AuthResponse,
     SignupResponse,
     ForgotPasswordRequest,
@@ -86,18 +87,33 @@ def _generic_error(reference: str | None = None) -> str:
 def _allowed_origin(widget: dict, request: Request) -> bool:
     allowed = widget.get("allowed_domains") or []
     if not allowed:
+        # No allowlist set: world-embeddable (existing widgets predate
+        # allowlists). Issue #12 follow-up: an explicit allow_all opt-in
+        # for new widgets, so an empty list stops being silently open.
         return True
     origin = request.headers.get("origin") or request.headers.get("referer") or ""
     if not origin:
-        return True
+        # Issue #12: a request with no verifiable origin must not pass
+        # an allowlist check - curl with no Origin used to sail through.
+        return False
     host = (urlparse(origin).hostname or "").lower()
     if not host:
-        return True
+        return False
     for domain in allowed:
         domain = str(domain).strip().lower()
         if host == domain or host.endswith("." + domain):
             return True
     return False
+
+
+def _visitor_geo(request: Request) -> dict:
+    # Visitor location from Vercel's geo headers, added by the edge network
+    # from the visitor's IP. Absent off Vercel, or for old chats: None.
+    code = (request.headers.get("x-vercel-ip-country") or "").strip().upper()
+    if len(code) != 2 or not code.isalpha():
+        code = ""
+    city = unquote((request.headers.get("x-vercel-ip-city") or "").strip())
+    return {"country_code": code or None, "city": city or None}
 WIDGET_SCRIPT_PATH = Path(__file__).resolve().parents[1] / "static" / "widget.js"
 RAGORA_SCRIPT_PATH = Path(__file__).resolve().parents[1] / "static" / "ragora-chat.js"
 LOGO_CONTENT_TYPES = {
@@ -575,6 +591,16 @@ async def admin_overview(
     return await db.admin_overview()
 
 
+@router.get("/admin/visitors", response_model=AdminVisitors)
+async def admin_visitors(
+    days: int = 90,
+    admin: dict = Depends(get_admin_user),
+    db: DatabaseService = Depends(get_db),
+) -> dict:
+    days = min(max(days, 1), 365)
+    return await db.admin_visitors(days=days)
+
+
 @router.get("/admin/users")
 async def admin_users(
     admin: dict = Depends(get_admin_user),
@@ -1011,6 +1037,11 @@ async def public_widget_config(widget_id: str, request: Request, db: DatabaseSer
     widget = await db.get_widget_any(widget_id=widget_id)
     if not widget:
         raise HTTPException(status_code=404, detail="Widget not found.")
+    # Issue #12: config used to skip the allowlist entirely, leaking
+    # company_email and the full display config to any site holding the
+    # public widget_id. Same gate as chat/feedback/regenerate.
+    if not _allowed_origin(widget, request):
+        raise HTTPException(status_code=403, detail="This widget is not enabled for this site.")
     return {
         "widget_id": widget["widget_id"],
         "title": widget["title"],
@@ -1059,6 +1090,7 @@ async def widget_chat(
 
     owner_user_id = widget["user_id"]
     started_at = time.perf_counter()
+    geo = _visitor_geo(http_request)
     await db.insert_widget_chat(
         widget_id,
         owner_user_id,
@@ -1066,6 +1098,8 @@ async def widget_chat(
         payload.message,
         "user",
         token_count=_estimate_tokens(payload.message),
+        country_code=geo["country_code"],
+        city=geo["city"],
     )
 
     if _is_greeting(payload.message):
