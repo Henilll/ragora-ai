@@ -507,8 +507,10 @@
     }
     function renderMessageNode(node, msg) {
       var body = node.querySelector(".rag2-body");
+      var meta = node.querySelector(".rag2-meta");
       if (msg.role === "user") body.textContent = msg.text;
       else body.innerHTML = renderMarkdown(msg.text);
+      if (meta) meta.textContent = (msg.role === "user" ? "You" : state.config.title) + " - " + (msg.ts || timeNow()) + (msg.incomplete ? " - Incomplete response" : "");
       var src = node.querySelector(".rag2-src");
       if (src) src.remove();
       if (msg.role === "bot" && msg.sources && msg.sources.length) {
@@ -533,7 +535,7 @@
       node.className = "rag2-msg " + (msg.role === "user" ? "rag2-user" : "rag2-bot");
       var body = document.createElement("div"); body.className = "rag2-body"; node.appendChild(body);
       var meta = document.createElement("div"); meta.className = "rag2-meta";
-      meta.textContent = (msg.role === "user" ? "You" : state.config.title) + " - " + (msg.ts || timeNow());
+      meta.textContent = (msg.role === "user" ? "You" : state.config.title) + " - " + (msg.ts || timeNow()) + (msg.incomplete ? " - Incomplete response" : "");
       node.appendChild(meta);
       if (msg.role === "bot" && !opts.noActions) {
         var acts = document.createElement("div"); acts.className = "rag2-actions";
@@ -627,6 +629,11 @@
       var controller = null;
       try { controller = new AbortController(); } catch (e) {}
       state.abort = controller;
+      var timedOut = false;
+      var timeoutId = setTimeout(function () {
+        timedOut = true;
+        if (controller) controller.abort();
+      }, 135000);
       setStreaming(true);
       var stopped = false;
       stopBtn.onclick = function () { stopped = true; if (controller) controller.abort(); };
@@ -713,6 +720,7 @@
             if (chunk.done) {
               if (buffer.trim()) dispatchEvent(buffer);
               if (streamError) throw new Error(streamError);
+              if (!streamDone) throw new Error("The stream ended before the answer was complete.");
               finish(false); return;
             }
             buffer += decoder.decode(chunk.value, { stream: true });
@@ -727,11 +735,25 @@
         }
         return pump();
       }).catch(function (err) {
+        clearTimeout(timeoutId);
+        if (state.abort === controller) state.abort = null;
+        if (timedOut) {
+          setStatus(null);
+          botMsg.incomplete = true;
+          if (botMsg.text) {
+            state.messages.push(botMsg); saveMessages();
+            renderMessageNode(botNode, botMsg);
+          } else if (botNode.parentNode && botNode.parentNode.classList && botNode.parentNode.classList.contains("rag2-row")) botNode.parentNode.remove(); else botNode.remove();
+          showError("This response timed out. You can retry it.", function () { sendTextInternal(state.lastUserMessage); });
+          setStreaming(false); return;
+        }
         if (stopped || (err && err.name === "AbortError")) {
+          botMsg.incomplete = true;
           botMsg.text = (botMsg.text || "") + (botMsg.text ? "\n\n(Stopped.)" : "Stopped.");
           finish(false); return;
         }
         setStatus(null);
+        botMsg.incomplete = true;
         if (botMsg.text) {
           state.messages.push(botMsg); saveMessages();
           renderMessageNode(botNode, botMsg);
@@ -743,6 +765,8 @@
       var finished = false;
       function finish(fromJson) {
         if (finished) return; finished = true;
+        clearTimeout(timeoutId);
+        if (state.abort === controller) state.abort = null;
         if (renderTimer) { clearTimeout(renderTimer); renderTimer = null; }
         if (!fromJson && botMsg.text) { state.messages.push(botMsg); saveMessages(); }
         if (!fromJson && !botMsg.text) { if (botNode.parentNode && botNode.parentNode.classList && botNode.parentNode.classList.contains("rag2-row")) botNode.parentNode.remove(); else botNode.remove(); }

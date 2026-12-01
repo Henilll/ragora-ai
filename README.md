@@ -113,6 +113,8 @@ Run the SQL files in your Supabase SQL editor:
 - `supabase/widget_feedback.sql` (required for feedback)
 - `supabase/widget_analytics.sql` (optional, faster analytics; a Python fallback is used if not installed)
 
+For existing projects, also run `supabase/chat_incomplete_answers.sql` so interrupted chat answers can be marked incomplete in history.
+
 ### 3. Backend
 
 ```bash

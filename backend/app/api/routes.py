@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import re
@@ -72,6 +73,7 @@ from app.services.pdf import extract_docx_text, extract_pdf_text, extract_pdf_te
 
 router = APIRouter()
 logger = logging.getLogger("ragora")
+SSE_HEARTBEAT_INTERVAL_SECONDS = 15.0
 
 
 def _new_reference() -> str:
@@ -204,7 +206,11 @@ def _format_recent_memory(rows: list[dict], current_question: str) -> str:
         if row["role"] == "user" and _normalize_message(row["message"]) == normalized_question:
             continue
         role = "User" if row["role"] == "user" else "Assistant"
+        if role == "Assistant" and row.get("had_answer") is False:
+            role = "Assistant (incomplete response)"
         message = " ".join(row["message"].split())
+        if not message and row.get("had_answer") is False:
+            message = "No response text was received."
         if len(message) > 380:
             message = f"{message[:377]}..."
         compact.append(f"{role}: {message}")
@@ -229,7 +235,11 @@ def _format_widget_memory(rows: list[dict], current_question: str) -> str:
     lines = []
     for row in filtered:
         role = "Visitor" if row.get("role") == "user" else "Assistant"
+        if role == "Assistant" and row.get("had_answer") is False:
+            role = "Assistant (incomplete response)"
         text = " ".join(str(row.get("message") or "").split())
+        if not text and row.get("had_answer") is False:
+            text = "No response text was received."
         if len(text) > 300:
             text = text[:297] + "..."
         lines.append(f"{role}: {text}")
@@ -1344,6 +1354,35 @@ async def _stream_static_answer(answer: str) -> AsyncIterator[str]:
     yield "event: done\ndata: [DONE]\n\n"
 
 
+async def _stream_with_heartbeats(
+    tokens: AsyncIterator[str], interval_seconds: float = 15.0
+) -> AsyncIterator[str | None]:
+    iterator = tokens.__aiter__()
+    pending = asyncio.create_task(iterator.__anext__())
+    try:
+        while True:
+            done, _ = await asyncio.wait({pending}, timeout=interval_seconds)
+            if not done:
+                yield None
+                continue
+            try:
+                token = pending.result()
+            except StopAsyncIteration:
+                return
+            yield token
+            pending = asyncio.create_task(iterator.__anext__())
+    finally:
+        if not pending.done():
+            pending.cancel()
+            try:
+                await pending
+            except asyncio.CancelledError:
+                pass
+        close = getattr(iterator, "aclose", None)
+        if close is not None:
+            await close()
+
+
 async def _stream_widget_answer(
     llm: LLMService,
     db: DatabaseService,
@@ -1359,14 +1398,42 @@ async def _stream_widget_answer(
     answer_parts: list[str] = []
     yield f"event: sources\ndata: {json.dumps(sources)}\n\n"
     try:
-        async for token in llm.stream_widget_answer(context=context, question=question, widget=widget, memory=memory):
+        token_stream = llm.stream_widget_answer(context=context, question=question, widget=widget, memory=memory)
+        async for token in _stream_with_heartbeats(token_stream, SSE_HEARTBEAT_INTERVAL_SECONDS):
+            if token is None:
+                yield ": heartbeat\n\n"
+                continue
             answer_parts.append(token)
             yield f"data: {json.dumps(token)}\n\n"
     except ExternalServiceError as exc:
         ref = _new_reference()
         logger.warning("widget stream failed ref=%s: %s %s", ref, exc.service, exc.detail)
+        answer = "".join(answer_parts).strip()
+        await db.insert_widget_chat(
+            widget["widget_id"],
+            owner_user_id,
+            visitor_id,
+            answer,
+            "bot",
+            token_count=_estimate_tokens(answer),
+            latency_ms=int((time.perf_counter() - started_at) * 1000),
+            had_answer=False,
+        )
         yield f"event: error\ndata: {json.dumps(_generic_error(ref))}\n\n"
         return
+    except asyncio.CancelledError:
+        answer = "".join(answer_parts).strip()
+        await db.insert_widget_chat(
+            widget["widget_id"],
+            owner_user_id,
+            visitor_id,
+            answer,
+            "bot",
+            token_count=_estimate_tokens(answer),
+            latency_ms=int((time.perf_counter() - started_at) * 1000),
+            had_answer=False,
+        )
+        raise
     answer = "".join(answer_parts).strip()
     await db.insert_widget_chat(
         widget["widget_id"],
@@ -1391,15 +1458,39 @@ async def _stream_and_save_answer(
     answer_parts: list[str] = []
     yield f"event: sources\ndata: {json.dumps(sources)}\n\n"
     try:
-        async for token in llm.stream_rag_answer(payload):
+        async for token in _stream_with_heartbeats(
+            llm.stream_rag_answer(payload), SSE_HEARTBEAT_INTERVAL_SECONDS
+        ):
+            if token is None:
+                yield ": heartbeat\n\n"
+                continue
             answer_parts.append(token)
             yield f"data: {json.dumps(token)}\n\n"
     except ExternalServiceError as exc:
         ref = _new_reference()
         logger.warning("playground stream failed ref=%s: %s %s", ref, exc.service, exc.detail)
+        await db.insert_chat(
+            user_id=user_id,
+            message="".join(answer_parts).strip(),
+            role="bot",
+            had_answer=False,
+        )
         yield f"event: error\ndata: {json.dumps(_generic_error(ref))}\n\n"
         return
-    await db.insert_chat(user_id=user_id, message="".join(answer_parts).strip(), role="bot")
+    except asyncio.CancelledError:
+        await db.insert_chat(
+            user_id=user_id,
+            message="".join(answer_parts).strip(),
+            role="bot",
+            had_answer=False,
+        )
+        raise
+    await db.insert_chat(
+        user_id=user_id,
+        message="".join(answer_parts).strip(),
+        role="bot",
+        had_answer=True,
+    )
     yield "event: done\ndata: [DONE]\n\n"
 
 

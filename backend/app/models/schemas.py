@@ -188,6 +188,7 @@ class HistoryItem(BaseModel):
     message: str
     role: Literal["user", "bot"]
     timestamp: datetime
+    had_answer: bool | None = None
 
 
 class DocumentItem(BaseModel):
