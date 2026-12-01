@@ -1,504 +1,227 @@
-
 <div align="center">
 
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:7F5AF0,50:2CB67D,100:00C2FF&height=280&section=header&text=Ragora%20AI&fontSize=60&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Enterprise%20Retrieval-Augmented%20Generation%20Infrastructure&descAlignY=60&descSize=20"/>
+# Ragora AI
 
-<br/>
+**Turn your documents into an AI chat assistant you can embed on any website.**
 
-<img src="https://readme-typing-svg.herokuapp.com?font=Inter&weight=700&size=30&duration=3200&pause=900&color=7F5AF0&center=true&vCenter=true&width=1100&lines=Production-Grade+AI+Infrastructure;Enterprise+Semantic+Retrieval+Platform;Scalable+Conversational+AI+Systems;Modern+Retrieval-Augmented+Generation;Built+for+Real-World+AI+Applications" />
+Upload your content, customize a widget, and let visitors get accurate, source-grounded answers 24/7, with analytics on what they ask.
 
-<br/>
+[**Try the live product →**](https://ragora-ai.vercel.app)
 
-<img src="https://user-images.githubusercontent.com/74038190/212744275-2b3405a6-5b2a-4125-9d20-5e6128ed6d29.gif" width="100%">
-
-<br/>
-
-<a href="https://ragora-ai.vercel.app">
-  <img src="https://img.shields.io/badge/🚀_Live_Product-ragora--ai.vercel.app-7F5AF0?style=for-the-badge&logo=vercel&logoColor=white"/>
-</a>
-
-<br/>
-<br/>
-
-<img src="https://img.shields.io/github/license/YOUR_USERNAME/ragora-ai?style=for-the-badge&color=7F5AF0"/>
-<img src="https://img.shields.io/github/stars/YOUR_USERNAME/ragora-ai?style=for-the-badge&color=00C2FF"/>
-<img src="https://img.shields.io/github/forks/YOUR_USERNAME/ragora-ai?style=for-the-badge&color=2CB67D"/>
-<img src="https://img.shields.io/github/issues/YOUR_USERNAME/ragora-ai?style=for-the-badge&color=FF6B6B"/>
-<img src="https://img.shields.io/github/last-commit/YOUR_USERNAME/ragora-ai?style=for-the-badge&color=F4D35E"/>
-
-<br/>
-<br/>
-
-<img src="https://skillicons.dev/icons?i=nextjs,react,typescript,tailwind,python,fastapi,postgres,docker,git,github,vscode&theme=dark"/>
-
-<br/>
-<br/>
-
-<img src="https://komarev.com/ghpvc/?username=YOUR_USERNAME&label=Repository+Views&color=7F5AF0&style=for-the-badge"/>
+![License](https://img.shields.io/badge/license-MIT-7F5AF0?style=flat-square)
+![Next.js](https://img.shields.io/badge/Next.js-15-black?style=flat-square&logo=nextdotjs)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 
 </div>
 
 ---
 
-# ✨ Overview
+## What is Ragora AI?
 
-Ragora AI is a production-grade Retrieval-Augmented Generation platform engineered for scalable document intelligence, semantic retrieval, and enterprise conversational AI systems.
+Ragora AI is a SaaS platform for building **document-grounded chat widgets**. Instead of a generic chatbot that guesses, your widget answers only from the knowledge you upload: help docs, policies, product guides, FAQs.
 
-The platform enables developers and organizations to transform unstructured data into searchable semantic knowledge systems powered by Large Language Models.
+**Built for:** startups, support teams, agencies, and course creators who want a trustworthy AI assistant on their site without building a RAG stack themselves.
 
-Unlike traditional chatbot wrappers, Ragora AI focuses on:
+## How it works
 
-- scalable retrieval infrastructure
-- low-latency semantic search
-- modular AI orchestration
-- enterprise-grade backend systems
-- production deployment workflows
-- scalable inference architecture
-- streaming conversational AI
-- cloud-native deployment patterns
+1. **Upload** your documents (PDF, TXT, Markdown, DOCX). Processing runs in the background and each file shows `processing`, `ready`, or `failed`.
+2. **Build** a widget: pick a chat model, set allowed domains, and customize it in the builder.
+3. **Embed** the widget on your website.
+4. **Learn** from visitor conversations, feedback, and analytics, then improve your knowledge base.
 
----
+## Features
 
-# 🚀 Core Capabilities
+### For your visitors
+- **Grounded answers** retrieved from your own documents
+- **Conversation memory**: follow-up questions work (last 6 messages are used as context)
+- **Helpful / Not helpful** feedback on every answer
+- **Regenerate** a response with one click
 
-<div align="center">
+### For you (the owner)
+- **Widget builder** with per-widget chat model selection
+- **Multi-format uploads**: PDF, TXT, Markdown, DOCX
+- **Analytics dashboard**: usage over time (30 days by default, up to 90) and helpful / not-helpful counts
+- **Conversation history**: search by text or visitor, paginate, export to CSV or JSON
+- **Enable / disable** a widget at any time
+- **Automatic model fallback**: if the primary model fails, a fallback model is tried once so visitors still get an answer
 
-| Capability | Description |
-|---|---|
-| ⚡ Retrieval-Augmented Generation | Context-aware document retrieval |
-| 🔍 Semantic Search | Embedding-powered vector similarity |
-| 🤖 Conversational AI | Streaming LLM interactions |
-| 📄 Multi-Document Processing | Structured knowledge ingestion |
-| 🔐 Authentication System | OAuth + JWT architecture |
-| 🚀 Async Backend Infrastructure | High-performance FastAPI services |
-| ☁️ Cloud-Native Deployment | Dockerized production deployment |
-| 🧠 AI Retrieval Optimization | Efficient semantic pipelines |
-| 🛡️ Enterprise Security | Protected API infrastructure |
-| 📡 Streaming Responses | Low-latency conversational output |
+### Security and control
+- **Domain allow-listing**: restrict where your widget can run
+- **Rate limiting** per IP, per widget, and per visitor
+- **Email verification** before an account gets a session
+- **Signed, expiring password-reset tokens** that stop working once the password changes
+- **JWT authentication** and OAuth sign-in (Google, GitHub)
+- **Upload limits**: PDFs capped at 20 MB and 200 pages by default
+- **Privacy-minded logging**: only method, path, status, and duration are logged, never request bodies or tokens
 
-</div>
-
----
-
-# 🌐 Live Product
-
-<div align="center">
-
-# 🚀 https://ragora-ai.vercel.app
-
-<br/>
-
-<img src="https://readme-typing-svg.herokuapp.com?font=Inter&weight=600&size=22&duration=2800&pause=1000&color=00C2FF&center=true&vCenter=true&width=800&lines=Real-Time+AI+Document+Retrieval;Production-Ready+RAG+Infrastructure;Enterprise-Scale+Semantic+Search" />
-
-</div>
-
----
-
-# 🏗️ System Architecture
+## Architecture
 
 ```text
-┌──────────────────────────────────────────────────────────────┐
-│                        Client Layer                          │
-│                 Next.js + React Frontend                    │
-└─────────────────────────┬────────────────────────────────────┘
-                          │
-                          ▼
-┌──────────────────────────────────────────────────────────────┐
-│                     API Gateway Layer                        │
-│                  FastAPI Async Services                      │
-└─────────────────────────┬────────────────────────────────────┘
-                          │
-        ┌─────────────────┼──────────────────┐
-        ▼                 ▼                  ▼
-
-┌──────────────┐  ┌──────────────┐  ┌──────────────┐
-│ Auth Layer   │  │ RAG Engine   │  │ Vector Store │
-│ OAuth + JWT  │  │ LangChain    │  │ Embeddings   │
-└──────────────┘  └──────────────┘  └──────────────┘
-
-                          │
-                          ▼
-
-┌──────────────────────────────────────────────────────────────┐
-│                     LLM Providers                            │
-│       OpenAI • Gemini • Claude • Mistral                    │
-└──────────────────────────────────────────────────────────────┘
+ Visitor's website                Ragora AI Dashboard
+ ┌──────────────┐                ┌────────────────────┐
+ │ Embedded     │                │ Next.js frontend   │
+ │ chat widget  │                │ (builder, analytics)│
+ └──────┬───────┘                └─────────┬──────────┘
+        │                                  │
+        └──────────────┬───────────────────┘
+                       ▼
+            ┌─────────────────────┐
+            │  FastAPI backend    │
+            │  auth • rate limits │
+            │  origin checks      │
+            └───┬─────────┬───────┘
+                ▼         ▼
+      ┌────────────┐  ┌──────────────────┐
+      │ Supabase   │  │ Retrieval + LLM  │
+      │ data/store │  │ (Groq models)    │
+      └────────────┘  └──────────────────┘
 ```
 
----
+**Document pipeline:** upload → parse → clean → chunk → embed → store → retrieve at question time → generate a grounded answer.
 
-# 🧠 Retrieval Pipeline
+## Tech stack
 
-```text
-Document Upload
-      │
-      ▼
-Document Parsing
-      │
-      ▼
-Normalization & Cleaning
-      │
-      ▼
-Chunk Generation
-      │
-      ▼
-Embedding Creation
-      │
-      ▼
-Vector Storage
-      │
-      ▼
-Semantic Similarity Retrieval
-      │
-      ▼
-Context Injection
-      │
-      ▼
-LLM Response Generation
-      │
-      ▼
-Streaming AI Output
-```
-
----
-
-# 🛠️ Technical Stack
-
-## Frontend
-
-| Technology | Purpose |
+| Layer | Technology |
 |---|---|
-| Next.js 15 | Application framework |
-| React | UI rendering |
-| TypeScript | Type safety |
-| Tailwind CSS | Styling architecture |
-| Framer Motion | Motion system |
-| ShadCN UI | Component architecture |
+| Frontend | Next.js 15, React, TypeScript, Tailwind CSS, Framer Motion, shadcn/ui |
+| Backend | FastAPI, Python, Pydantic, AsyncIO |
+| Data | Supabase (PostgreSQL) |
+| AI | Groq-hosted chat models with fallback, embeddings, retrieval pipeline |
+| Infra | Docker, GitHub Actions CI, Vercel (frontend), Railway / Render (backend) |
 
----
+## Getting started
 
-## Backend
+### Prerequisites
+- Python 3.10+
+- Node.js 18+
+- A Supabase project
+- A Groq API key
 
-| Technology | Purpose |
-|---|---|
-| FastAPI | Async API framework |
-| Python | Backend infrastructure |
-| LangChain | Retrieval orchestration |
-| Pydantic | Validation |
-| JWT | Authentication |
-| AsyncIO | High concurrency |
-
----
-
-## AI Infrastructure
-
-| Technology | Purpose |
-|---|---|
-| OpenAI APIs | Language model inference |
-| Embedding Models | Vector representation |
-| Vector Database | Semantic retrieval |
-| RAG Pipelines | Contextual augmentation |
-| Prompt Engineering | AI optimization |
-
----
-
-# 📂 Repository Structure
+### 1. Clone
 
 ```bash
-ragora-ai/
-│
-├── frontend/
-│   ├── app/
-│   ├── components/
-│   ├── hooks/
-│   ├── services/
-│   ├── lib/
-│   └── public/
-│
-├── backend/
-│   ├── api/
-│   ├── auth/
-│   ├── rag/
-│   ├── middleware/
-│   ├── models/
-│   ├── services/
-│   └── utils/
-│
-├── docker/
-├── nginx/
-├── .github/workflows/
-├── docker-compose.yml
-└── README.md
-```
-
----
-
-# ⚙️ Environment Variables
-
-## Backend
-
-```env
-OPENAI_API_KEY=
-
-DATABASE_URL=
-
-JWT_SECRET=
-
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-
-GITHUB_CLIENT_ID=
-GITHUB_CLIENT_SECRET=
-```
-
----
-
-## Frontend
-
-```env
-NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
-# Production (Vercel): set NEXT_PUBLIC_API_BASE_URL to your real backend URL,
-# for example https://your-backend.onrender.com - never localhost, never the
-# frontend Vercel domain, and use https if the frontend is https. Then redeploy:
-# NEXT_PUBLIC_ values are baked into the frontend at build time, so changing
-# the variable without a redeploy does nothing. The old name NEXT_PUBLIC_API_URL
-# is still accepted as a fallback, but use the BASE_URL name above.
-```
-
----
-
-## Final build - all audit phases in one (2026-11-03)
-
-This is the single final delivery, not phase-wise. It includes Phase A
-(security) plus the AI, UX, and scale work below, in one commit.
-
-- Widget memory: last 6 visitor messages are now passed to the widget prompt, so follow-ups work.
-- Model fallback: if the primary Groq model fails with 400/404, the backend tries GROQ_FALLBACK_MODEL once. Owners can also pick a chat model per widget in the builder.
-- Feedback: widget Helpful / Not helpful buttons now POST to /widgets/{id}/feedback, and analytics shows helpful / not helpful counts. Run supabase/widget_feedback.sql first.
-- Regenerate: widget Regenerate button calls /widgets/{id}/regenerate with the last question.
-- Upload: PDF, TXT, Markdown, and DOCX (stdlib only, no new dependency). Embedding runs as a BackgroundTask after the response, so uploads no longer block the request. Status is processing, then ready or failed.
-- History: search by text or visitor, pagination, and CSV/JSON export from the dashboard.
-- Analytics: days filter (default 30, max 90), plus optional SQL function in supabase/widget_analytics.sql with Python fallback if it is not installed.
-- Dashboard: fake metrics removed from the landing page, API base URL is now in one place (frontend/lib/config.ts), history search/export in the dashboard.
-- Docker: backend/Dockerfile and docker-compose.yml for local backend runs.
-- CI: .github/workflows/ci.yml runs backend tests and frontend build.
-- Logging: backend logs method, path, status, and duration only, never bodies or tokens.
-- Disabled widgets: fixed - the DB query used to filter disabled widgets out before the enabled check could run, so they never actually hid. Now config and chat see disabled widgets and enforce the flag.
-- Phase A bug fixed: widget chat used to name its body parameter "request", shadowing the FastAPI Request, so rate limiting and origin checks would crash. It now uses payload + http_request, with a regression test.
-- Not built, on purpose: full multi-agent workflows, MCP, and web search as a default. Those do not fit a document-grounded widget product yet, and would add latency, cost, and hallucination risk.
-
-## Phase A - Security notes (2026-11-03)
-
-- `JWT_SECRET` is required. The backend will not start without it. Set it to a long random value in production, and use the same value across backend instances.
-- Bootstrap admin is only created when both `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` are set. Rotate the bootstrap password after first use.
-- Public widget chat is rate limited per IP, per widget, and per visitor, and can be restricted with `allowed_domains` in the widget builder (blank = allow all, for backward compatibility).
-- Signup no longer returns a session for an unverified email. Verify with the emailed code, then log in.
-- Password reset uses a signed, expiry-bound token sent by email. The token stops working as soon as the password changes.
-- PDF upload is limited to 20 MB and 200 pages by default (`MAX_PDF_BYTES`, `MAX_PDF_PAGES` in backend config).
-
-# 🚀 Local Development
-
-## Clone Repository
-
-```bash
-git clone https://github.com/YOUR_USERNAME/ragora-ai.git
-
+git clone https://github.com/Henilll/ragora-ai.git
 cd ragora-ai
 ```
 
----
+### 2. Database
 
-## Backend Setup
+Run the SQL files in your Supabase SQL editor:
+
+- `supabase/widget_feedback.sql` (required for feedback)
+- `supabase/widget_analytics.sql` (optional, faster analytics; a Python fallback is used if not installed)
+
+### 3. Backend
 
 ```bash
 cd backend
-
 python -m venv .venv
-
-# Windows
-.venv\Scripts\activate
-
-# Linux/macOS
-source .venv/bin/activate
-
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-
 uvicorn app.main:app --reload
 ```
 
----
-
-## Frontend Setup
+### 4. Frontend
 
 ```bash
 cd frontend
-
 npm install
-
 npm run dev
 ```
 
----
-
-# 🐳 Docker Deployment
-
-## Build Infrastructure
+### Or run the backend with Docker
 
 ```bash
 docker-compose up --build
 ```
 
----
+## Configuration
 
-## Detached Production Deployment
+### Backend
 
-```bash
-docker-compose up -d
+```env
+# Required
+JWT_SECRET=                  # long random value; must be identical across instances
+DATABASE_URL=
+GROQ_API_KEY=
+
+# Models
+GROQ_FALLBACK_MODEL=         # used once if the primary model returns 400/404
+
+# OAuth
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+
+# Optional: bootstrap an admin (both must be set; rotate the password after first use)
+BOOTSTRAP_ADMIN_EMAIL=
+BOOTSTRAP_ADMIN_PASSWORD=
+
+# Optional: upload limits
+MAX_PDF_BYTES=
+MAX_PDF_PAGES=
 ```
 
----
+> The backend will not start without `JWT_SECRET`.
 
-# 🔌 API Reference
+### Frontend
+
+```env
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+```
+
+In production (Vercel), set this to your real backend URL, for example `https://your-backend.onrender.com`. Use `https` if the frontend is `https`, and never point it at `localhost` or the frontend's own domain. `NEXT_PUBLIC_` values are baked in at build time, so **redeploy after changing it**.
+
+## API overview
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/auth/login` | Authenticate user |
-| POST | `/api/auth/register` | Register account |
-| POST | `/api/upload` | Upload knowledge documents |
-| POST | `/api/chat` | Conversational AI endpoint |
-| GET | `/api/documents` | Retrieve user documents |
-| DELETE | `/api/document/:id` | Delete document |
+| POST | `/api/auth/register` | Create an account |
+| POST | `/api/auth/login` | Sign in |
+| POST | `/api/upload` | Upload a knowledge document |
+| GET | `/api/documents` | List your documents |
+| DELETE | `/api/document/:id` | Delete a document |
+| POST | `/widgets/{id}/feedback` | Submit helpful / not-helpful feedback |
+| POST | `/widgets/{id}/regenerate` | Regenerate the last answer |
 
----
+## Roadmap
 
-# 🛡️ Security Architecture
+- [ ] Multi-tenant workspaces and team roles
+- [ ] Billing and usage-based plans
+- [ ] More data sources (website crawl, Notion, Google Drive)
+- [ ] Source citations shown in widget answers
+- [ ] Vector store scaling and sharding
 
-Ragora AI follows production-oriented security practices.
+**Intentionally not included yet:** multi-agent workflows, MCP, and default web search. They add latency, cost, and hallucination risk that do not fit a document-grounded widget today.
 
-## Security Layers
+## Contributing
 
-- JWT-based authentication
-- OAuth provider authentication
-- request validation using Pydantic
-- protected API middleware
-- environment variable isolation
-- secure backend routing
-- CORS protection
-- rate limiting support
-
----
-
-# ⚡ Performance Engineering
-
-The platform is optimized for scalable inference workloads and low-latency AI retrieval.
-
-## Optimizations
-
-- asynchronous FastAPI architecture
-- streaming token responses
-- semantic retrieval optimization
-- embedding caching
-- optimized chunk sizing
-- reduced inference latency
-- lazy frontend hydration
-- async request handling
-
----
-
-# ☁️ Deployment Strategy
-
-| Layer | Platform |
-|---|---|
-| Frontend | Vercel |
-| Backend | Railway / Render |
-| Database | PostgreSQL |
-| Object Storage | AWS S3 |
-| Monitoring | Sentry |
-| CI/CD | GitHub Actions |
-
----
-
-# 📈 GitHub Analytics
-
-<div align="center">
-
-<img height="170em" src="https://github-readme-stats.vercel.app/api?username=YOUR_USERNAME&show_icons=true&theme=tokyonight&hide_border=true&bg_color=00000000"/>
-
-<img height="170em" src="https://github-readme-streak-stats.herokuapp.com/?user=YOUR_USERNAME&theme=tokyonight&hide_border=true&background=00000000"/>
-
-</div>
-
-
-
-
----
-
-# 🚀 Scalability Roadmap
-
-Future infrastructure goals include:
-
-- multi-tenant architecture
-- workspace isolation
-- role-based permissions
-- enterprise billing
-- vector database sharding
-- AI workflow orchestration
-- fine-tuned model hosting
-- distributed retrieval pipelines
-
----
-
-# 🤝 Contributing
+Contributions are welcome.
 
 ```bash
-# Fork repository
-
-# Create feature branch
-git checkout -b feature/new-feature
-
-# Commit changes
-git commit -m "Add new feature"
-
-# Push branch
-git push origin feature/new-feature
+git checkout -b feature/your-feature
+git commit -m "Add your feature"
+git push origin feature/your-feature
 ```
 
----
+Then open a pull request. CI runs backend tests and a frontend build on every PR.
 
-# 📜 License
+## License
 
-MIT License © 2026 Ragora AI
+MIT © 2026 Ragora AI
 
----
+## Author
 
-# 👨‍💻 Author
-
-### Henil Bhavsar
-
-AI/ML Engineer • Python Developer • Generative AI Developer
-
-- GitHub: https://github.com/Henilll
-- LinkedIn: https://www.linkedin.com/in/henil-bhavsar-18b45b311/
-
----
-
-# 💬 Support
-
-For support, collaboration, or enterprise inquiries:
-
-📧 henilbhavsar164@gmail.com
-
-🌐 https://ragora-ai.vercel.app
+**Henil Bhavsar** · AI/ML Engineer
+[GitHub](https://github.com/Henilll) · [LinkedIn](https://www.linkedin.com/in/henil-bhavsar-18b45b311/) · henilbhavsar164@gmail.com
 
 ---
 
 <div align="center">
 
-<img src="https://readme-typing-svg.herokuapp.com?font=Inter&weight=700&size=26&duration=3000&pause=1000&color=2CB67D&center=true&vCenter=true&width=900&lines=Built+for+Modern+AI+Infrastructure;Enterprise+Retrieval-Augmented+Generation;Scalable+Semantic+Search+Systems" />
-
-<br/>
-
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:7F5AF0,50:2CB67D,100:00C2FF&height=180&section=footer&text=Ragora%20AI&fontSize=40&fontColor=ffffff&animation=fadeIn"/>
+**[Try Ragora AI → ragora-ai.vercel.app](https://ragora-ai.vercel.app)**
 
 </div>
-
