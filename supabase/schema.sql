@@ -77,6 +77,7 @@ create table if not exists public.chats (
   user_id text not null,
   message text not null,
   role text not null check (role in ('user', 'bot')),
+  had_answer boolean,
   timestamp timestamptz not null default now()
 );
 

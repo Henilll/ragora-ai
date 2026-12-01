@@ -8,6 +8,7 @@ export type ChatMessage = {
   message: string;
   role: ChatRole;
   timestamp?: string;
+  had_answer?: boolean | null;
 };
 
 export type DocumentItem = {
@@ -300,55 +301,97 @@ export async function retryDocumentEmbedding(documentId: string) {
   return response.json() as Promise<{ document_id: string; file_name: string; chunk_count: number }>;
 }
 
+const CHAT_STREAM_TIMEOUT_MS = 135_000;
+
 export async function streamChat(
   userId: string,
   message: string,
   onToken: (token: string) => void,
+  signal?: AbortSignal,
 ): Promise<void> {
-  const token = getAccessToken();
-  const response = await fetch(`${API_BASE_URL}/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify({ user_id: userId, message, stream: true }),
-  });
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, CHAT_STREAM_TIMEOUT_MS);
+  const abortFromCaller = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener("abort", abortFromCaller, { once: true });
+  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  let completed = false;
 
-  if (!response.ok || !response.body) {
-    throw new Error(await errorMessage(response));
-  }
+  try {
+    const token = getAccessToken();
+    const response = await fetch(`${API_BASE_URL}/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ user_id: userId, message, stream: true }),
+      signal: controller.signal,
+    });
 
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
+    if (!response.ok) throw new Error(await errorMessage(response));
+    if (!response.body) throw new Error("Streaming is not supported in this browser.");
 
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
+    reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
 
-    buffer += decoder.decode(value, { stream: true });
-    const events = buffer.split("\n\n");
-    buffer = events.pop() ?? "";
-
-    for (const event of events) {
-      const eventLine = event.split("\n").find((line) => line.startsWith("event: "));
-      const dataLine = event.split("\n").find((line) => line.startsWith("data: "));
-      if (!dataLine) continue;
-      const data = dataLine.slice(6);
-      if (data === "[DONE]") return;
-      if (eventLine?.slice(7) === "error") {
+    function dispatchEvent(eventText: string) {
+      const lines = eventText.split("\n");
+      const eventName = lines.find((line) => line.startsWith("event:"))?.slice(6).trim();
+      const data = lines
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).replace(/^ /, ""))
+        .join("\n");
+      if (!data) return;
+      if (data === "[DONE]" || eventName === "done") {
+        completed = true;
+        return;
+      }
+      if (eventName === "error") {
+        let errorMessage = data;
         try {
-          throw new Error(JSON.parse(data));
-        } catch (err) {
-          if (err instanceof Error) throw err;
-          throw new Error(data);
+          const parsed: unknown = JSON.parse(data);
+          if (typeof parsed === "string") errorMessage = parsed;
+        } catch {
+          // Keep the raw event text when it is not JSON.
         }
+        throw new Error(errorMessage);
       }
       try {
-        const parsed = JSON.parse(data);
+        const parsed: unknown = JSON.parse(data);
         if (typeof parsed === "string") onToken(parsed);
       } catch {
         onToken(data);
       }
     }
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+      const events = buffer.split("\n\n");
+      buffer = events.pop() ?? "";
+
+      for (const event of events) {
+        dispatchEvent(event);
+        if (completed) break;
+      }
+      if (completed) return;
+    }
+
+    buffer += decoder.decode();
+    if (buffer.trim()) dispatchEvent(buffer);
+    if (!completed) throw new Error("The stream ended before the answer was complete.");
+  } catch (error) {
+    if (timedOut) throw new Error("The response timed out. Please try again.");
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+    signal?.removeEventListener("abort", abortFromCaller);
+    if (reader && !completed) void reader.cancel().catch(() => undefined);
   }
 }
 

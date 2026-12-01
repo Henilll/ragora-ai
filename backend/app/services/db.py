@@ -350,8 +350,13 @@ class DatabaseService:
         )
         return response.json()
 
-    async def insert_chat(self, user_id: str, message: str, role: str) -> None:
-        await self._request("POST", "chats", json={"user_id": user_id, "message": message, "role": role})
+    async def insert_chat(
+        self, user_id: str, message: str, role: str, had_answer: bool | None = None
+    ) -> None:
+        payload: dict[str, str | bool] = {"user_id": user_id, "message": message, "role": role}
+        if had_answer is not None:
+            payload["had_answer"] = had_answer
+        await self._request("POST", "chats", json=payload)
 
     async def insert_widget_chat(
         self,
@@ -583,7 +588,7 @@ class DatabaseService:
             "GET",
             "widget_chats",
             params={
-                "select": "message,role,timestamp",
+                "select": "message,role,timestamp,had_answer",
                 "widget_id": f"eq.{widget_id}",
                 "visitor_id": f"eq.{visitor_id}",
                 "order": "timestamp.desc",

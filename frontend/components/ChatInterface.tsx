@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Loader2, SendHorizonal, Bot, User, Sparkles } from "lucide-react";
+import { Loader2, SendHorizonal, Bot, User, Sparkles, Square } from "lucide-react";
 import type { ChatMessage, DocumentItem } from "@/lib/api";
 import { streamChat } from "@/lib/api";
 
@@ -18,7 +18,9 @@ export function ChatInterface({ userId, messages, documents, onMessagesChange, o
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retryQuestion, setRetryQuestion] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const activeRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -28,7 +30,11 @@ export function ChatInterface({ userId, messages, documents, onMessagesChange, o
     event.preventDefault();
     const question = input.trim();
     if (!question || isLoading) return;
+    setInput("");
+    await sendQuestion(question);
+  }
 
+  async function sendQuestion(question: string) {
     const userMessage: ChatMessage = {
       user_id: userId,
       message: question,
@@ -42,22 +48,43 @@ export function ChatInterface({ userId, messages, documents, onMessagesChange, o
       timestamp: new Date().toISOString(),
     };
 
-    onMessagesChange([...messages, userMessage, botMessage]);
-    setInput("");
+    const currentMessages = messages;
+    onMessagesChange([...currentMessages, userMessage, botMessage]);
     setError(null);
     setIsLoading(true);
+    setRetryQuestion(null);
+    const controller = new AbortController();
+    activeRequest.current = controller;
 
     let streamed = "";
     try {
       await streamChat(userId, question, (token) => {
         streamed += token;
         onMessagesChange([...messages, userMessage, { ...botMessage, message: streamed }]);
-      });
-      await onRefreshHistory();
+      }, controller.signal);
+      onMessagesChange([...currentMessages, userMessage, { ...botMessage, message: streamed, had_answer: true }]);
+      try {
+        await onRefreshHistory();
+      } catch (refreshError) {
+        setError(refreshError instanceof Error ? refreshError.message : "Could not refresh chat history");
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Chat request failed");
-      onMessagesChange([...messages, userMessage, { ...botMessage, message: "I couldn't complete that request." }]);
+      let errorMessage = "Chat request failed";
+      if (controller.signal.aborted) errorMessage = "Response stopped. The partial answer has been kept.";
+      else if (err instanceof Error) errorMessage = err.message;
+      setError(errorMessage);
+      setRetryQuestion(question);
+      onMessagesChange([
+        ...currentMessages,
+        userMessage,
+        {
+          ...botMessage,
+          message: streamed || "I couldn't complete that request.",
+          had_answer: false,
+        },
+      ]);
     } finally {
+      if (activeRequest.current === controller) activeRequest.current = null;
       setIsLoading(false);
     }
   }
@@ -210,6 +237,11 @@ export function ChatInterface({ userId, messages, documents, onMessagesChange, o
                       Thinking…
                     </span>
                   )}
+                  {message.role === "bot" && message.had_answer === false && (
+                    <span style={{ display: "block", marginTop: "0.5rem", color: "var(--text-tertiary)", fontSize: "0.75rem" }}>
+                      Incomplete response
+                    </span>
+                  )}
                 </div>
                 {message.role === "user" && (
                   <div
@@ -268,6 +300,18 @@ export function ChatInterface({ userId, messages, documents, onMessagesChange, o
               paddingBottom: "0.625rem",
             }}
           />
+          {isLoading && (
+            <button
+              type="button"
+              onClick={() => activeRequest.current?.abort()}
+              title="Stop response"
+              aria-label="Stop response"
+              className="btn-ghost"
+              style={{ width: "2.625rem", height: "2.625rem", flexShrink: 0, display: "grid", placeItems: "center", padding: 0 }}
+            >
+              <Square size={14} />
+            </button>
+          )}
           <button
             type="submit"
             disabled={!input.trim() || isLoading}
@@ -279,8 +323,18 @@ export function ChatInterface({ userId, messages, documents, onMessagesChange, o
           </button>
         </form>
         {error && (
-          <div className="notice-error" style={{ maxWidth: 820, margin: "0.5rem auto 0" }} role="alert">
-            {error}
+          <div style={{ maxWidth: 820, margin: "0.5rem auto 0", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem" }}>
+            <div className="notice-error" style={{ flex: 1 }} role="alert">{error}</div>
+            {retryQuestion && (
+              <button
+                type="button"
+                onClick={() => void sendQuestion(retryQuestion)}
+                disabled={isLoading}
+                className="btn-ghost h-9 px-3"
+              >
+                Retry
+              </button>
+            )}
           </div>
         )}
       </div>
