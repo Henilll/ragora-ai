@@ -525,6 +525,19 @@
       b.style.display = "none"; b.onclick = function () { scrollToBottom(true); b.style.display = "none"; };
       msgsEl.appendChild(b); return b;
     }
+    // Sources arrive as "[S1] file.pdf" per chunk, so the same file appears
+    // once per chunk. Collapse identical filenames into one entry with a count.
+    function dedupSources(sources) {
+      var out = [];
+      (sources || []).forEach(function (s) {
+        var name = String(s).replace(/^\[S\d+\]\s*/, "");
+        var found = null;
+        for (var i = 0; i < out.length; i++) if (out[i].name === name) { found = out[i]; break; }
+        if (found) found.count++;
+        else out.push({ name: name, count: 1 });
+      });
+      return out;
+    }
     function renderMessageNode(node, msg) {
       var body = node.querySelector(".rag2-body");
       if (msg.role === "user") body.textContent = msg.text;
@@ -534,11 +547,12 @@
       var src = node.querySelector(".rag2-src");
       if (src) src.remove();
       if (msg.role === "bot" && msg.sources && msg.sources.length) {
+        var shown = dedupSources(msg.sources);
         var det = document.createElement("details"); det.className = "rag2-src";
-        var sum = document.createElement("summary"); sum.textContent = "Sources (" + msg.sources.length + ")";
+        var sum = document.createElement("summary"); sum.textContent = "Sources (" + shown.length + ")";
         det.appendChild(sum);
-        msg.sources.forEach(function (s) {
-          var a = document.createElement("span"); a.textContent = s; a.style.display = "inline-block"; a.style.fontSize = "11px"; a.style.border = "1px solid rgba(120,130,150,.35)"; a.style.borderRadius = "999px"; a.style.padding = "3px 8px"; a.style.margin = "4px 4px 0 0";
+        shown.forEach(function (entry) {
+          var a = document.createElement("span"); a.textContent = entry.count > 1 ? entry.name + " ×" + entry.count : entry.name; a.style.display = "inline-block"; a.style.fontSize = "11px"; a.style.border = "1px solid rgba(120,130,150,.35)"; a.style.borderRadius = "999px"; a.style.padding = "3px 8px"; a.style.margin = "4px 4px 0 0";
           det.appendChild(a);
         });
         node.appendChild(det);
@@ -663,11 +677,12 @@
       function ensureSources() {
         var old = botNode.querySelector(".rag2-src"); if (old) old.remove();
         if (!botMsg.sources || !botMsg.sources.length) return;
+        var shown = dedupSources(botMsg.sources);
         var det = document.createElement("details"); det.className = "rag2-src";
-        var sum = document.createElement("summary"); sum.textContent = "Sources (" + botMsg.sources.length + ")";
+        var sum = document.createElement("summary"); sum.textContent = "Sources (" + shown.length + ")";
         det.appendChild(sum);
-        botMsg.sources.forEach(function (src) {
-          var a = document.createElement("span"); a.textContent = src; a.style.display = "inline-block"; a.style.fontSize = "11px"; a.style.border = "1px solid rgba(120,130,150,.35)"; a.style.borderRadius = "999px"; a.style.padding = "3px 8px"; a.style.margin = "4px 4px 0 0";
+        shown.forEach(function (entry) {
+          var a = document.createElement("span"); a.textContent = entry.count > 1 ? entry.name + " ×" + entry.count : entry.name; a.style.display = "inline-block"; a.style.fontSize = "11px"; a.style.border = "1px solid rgba(120,130,150,.35)"; a.style.borderRadius = "999px"; a.style.padding = "3px 8px"; a.style.margin = "4px 4px 0 0";
           det.appendChild(a);
         });
         botNode.appendChild(det);
