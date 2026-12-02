@@ -255,6 +255,7 @@
       ".rag2-hbtn button{width:32px;height:32px;padding:0;display:grid;place-items:center;border-radius:8px}",
       ".rag2-welcome{border:1px solid rgba(120,130,150,.28);border-radius:10px;padding:12px;background:rgba(120,130,150,.08)}",
       ".rag2-welcome p{margin:0;font-size:14px;line-height:1.55}",
+      ".rag2-more{border:0;background:none;color:var(--rag2-accent);font-size:12px;font-weight:700;padding:6px 0 0;cursor:pointer}",
       ".rag2-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}",
       ".rag2-chip{border:1px solid rgba(120,130,150,.35);background:transparent;color:inherit;font-size:12.5px;padding:7px 12px;border-radius:999px;cursor:pointer;text-align:left;transition:border-color .15s,color .15s,background .15s}",
       ".rag2-chip:hover{border-color:var(--rag2-accent);color:var(--rag2-accent)}",
@@ -480,13 +481,32 @@
     }
     function showWelcome() {
       var w = document.createElement("div"); w.className = "rag2-welcome";
-      var lines = String(state.config.welcome_message || "").split(/\r?\n/).map(function (line) {
+      var fullText = String(state.config.welcome_message || "");
+      var lines = fullText.split(/\r?\n/).map(function (line) {
         return line.trim().replace(/^>\s?/, "");
       }).filter(Boolean);
-      if (!lines.length) lines = [String(state.config.welcome_message || "")];
+      if (!lines.length) lines = [fullText];
       lines.forEach(function (line) {
         var p = document.createElement("p"); p.textContent = line; w.appendChild(p);
       });
+      // Long welcomes push the suggestion chips below the fold, so collapse
+      // them to the first ~200 chars with a Read more toggle.
+      if (fullText.length > 220) {
+        var paras = w.querySelectorAll("p");
+        var first = paras[0];
+        var firstFull = first.textContent;
+        var cut = firstFull.length > 200;
+        var expanded = false;
+        var more = document.createElement("button"); more.type = "button"; more.className = "rag2-more"; more.textContent = "Read more";
+        function applyWelcome() {
+          first.textContent = (!expanded && cut) ? firstFull.slice(0, 200).trim() + "…" : firstFull;
+          for (var i = 1; i < paras.length; i++) paras[i].style.display = expanded ? "" : "none";
+          more.textContent = expanded ? "Show less" : "Read more";
+        }
+        more.onclick = function () { expanded = !expanded; applyWelcome(); scrollToBottom(false); };
+        applyWelcome();
+        w.appendChild(more);
+      }
       var row = document.createElement("div"); row.className = "rag2-row";
       var av = document.createElement("div"); av.className = "rag2-avatar"; setAvatar(av);
       row.appendChild(av); row.appendChild(w); msgsEl.appendChild(row);
