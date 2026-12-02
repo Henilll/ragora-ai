@@ -509,6 +509,8 @@
       var body = node.querySelector(".rag2-body");
       if (msg.role === "user") body.textContent = msg.text;
       else body.innerHTML = renderMarkdown(msg.text);
+      var acts = node.querySelector(".rag2-actions");
+      if (acts) acts.style.display = (msg.role === "bot" && msg.text) ? "" : "none";
       var src = node.querySelector(".rag2-src");
       if (src) src.remove();
       if (msg.role === "bot" && msg.sources && msg.sources.length) {
@@ -635,6 +637,7 @@
       function renderStreaming() {
         bodyEl.innerHTML = esc(botMsg.text).replace(/\n/g, "<br>");
         var cur = document.createElement("span"); cur.className = "rag2-cursor"; bodyEl.appendChild(cur);
+        var acts = botNode.querySelector(".rag2-actions"); if (acts) acts.style.display = "";
         ensureSources();
       }
       function ensureSources() {
