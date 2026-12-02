@@ -233,7 +233,7 @@
       ".rag2-typing i:nth-child(2){animation-delay:.15s}.rag2-typing i:nth-child(3){animation-delay:.3s}",
       "@keyframes rag2typing{0%,100%{opacity:.3}50%{opacity:1}}",
       ".rag2-handle{display:none}",
-      ".rag2-panel:not(.dark) .rag2-bot{background:#fff;border:1px solid rgba(120,130,150,.22);border-left:3px solid var(--rag2-accent)}",
+      ".rag2-panel:not(.dark) .rag2-bot{background:rgba(120,130,150,.10);border:1px solid rgba(120,130,150,.30);border-left:3px solid var(--rag2-accent)}",
       ".rag2-panel:not(.dark) .rag2-msg{box-shadow:0 1px 3px rgba(0,0,0,.08)}",
       ".rag2-chip:focus-visible,.rag2-input:focus-visible,.rag2-send:focus-visible,.rag2-stop:focus-visible,.rag2-launch:focus-visible{outline:2px solid var(--rag2-accent);outline-offset:2px}",
       "@media (prefers-reduced-motion:reduce){.rag2-panel.open{animation:none}.rag2-cursor{animation:none}.rag2-typing i{animation:none}.rag2-launch:hover{transform:none}.rag2-msg{animation:none}.rag2-unread{animation:none}}",
@@ -273,7 +273,7 @@
       ".rag2-msg th,.rag2-msg td{border:1px solid rgba(120,130,150,.3);padding:5px 7px;text-align:left}",
       ".rag2-msg a{color:var(--rag2-accent);text-decoration:underline}",
       ".rag2-bot{align-self:flex-start;background:rgba(120,130,150,.12);border-left:3px solid var(--rag2-accent);border-radius:14px 14px 14px 4px}",
-      ".rag2-user{align-self:flex-end;background:var(--rag2-accent);color:var(--rag2-accent-text);border-radius:14px 14px 4px 14px}",
+      ".rag2-user{align-self:flex-end;background:var(--rag2-accent);color:var(--rag2-accent-text);border:1px solid rgba(120,130,150,.30);border-radius:14px 14px 4px 14px}",
       ".rag2-meta{font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;opacity:.6;margin-top:7px}",
       ".rag2-src{margin-top:8px;border-top:1px solid rgba(120,130,150,.25);padding-top:6px}",
       ".rag2-src summary{cursor:pointer;font-family:ui-monospace,Menlo,monospace;font-size:11px;opacity:.8}",
@@ -292,8 +292,8 @@
       ".rag2-lead button{border:0;background:var(--rag2-accent);color:var(--rag2-accent-text);font-weight:700;font-size:13px;padding:8px 14px;border-radius:8px;cursor:pointer}",
       ".rag2-lead button.ghost{background:transparent;color:inherit;border:1px solid rgba(120,130,150,.35);margin-left:6px}",
       ".rag2-foot{border-top:1px solid rgba(120,130,150,.25);padding:10px;display:flex;gap:8px;align-items:flex-end;flex-shrink:0}",
-      ".rag2-input{flex:1;min-width:0;border:1px solid rgba(120,130,150,.35);border-radius:10px;background:transparent;color:inherit;padding:9px 11px;font-size:14px;outline:none;resize:none;max-height:110px;font-family:inherit;line-height:1.45}",
-      ".rag2-send{border:0;border-radius:50%;background:var(--rag2-accent);color:var(--rag2-accent-text);font-weight:700;font-size:18px;width:42px;height:42px;padding:0;cursor:pointer;flex-shrink:0}",
+      ".rag2-input{flex:1;min-width:0;border:1px solid rgba(120,130,150,.35);border-radius:10px;background:transparent;color:inherit;padding:9px 11px;font-size:14px;outline:none;resize:none;max-height:84px;font-family:inherit;line-height:1.45}",
+      ".rag2-send{border:1px solid rgba(120,130,150,.35);border-radius:50%;background:var(--rag2-accent);color:var(--rag2-accent-text);font-weight:700;font-size:18px;width:42px;height:42px;padding:0;cursor:pointer;flex-shrink:0}",
       ".rag2-send:disabled{opacity:.5;cursor:not-allowed}",
       ".rag2-send{transition:transform .15s ease}.rag2-send:hover{transform:scale(1.06)}.rag2-send:active{transform:scale(.95)}",
       ".rag2-stop{border:1px solid rgba(120,130,150,.4);background:transparent;color:inherit;border-radius:10px;height:42px;padding:0 11px;cursor:pointer;flex-shrink:0}",
@@ -804,7 +804,7 @@
     function updateSend() { sendBtn.disabled = state.streaming || !inputEl.value.trim(); }
     inputEl.addEventListener("input", function () {
       this.style.height = "auto";
-      this.style.height = Math.min(this.scrollHeight, 110) + "px";
+      this.style.height = Math.min(this.scrollHeight, 84) + "px";
       updateSend();
     });
     inputEl.addEventListener("keydown", function (e) {
