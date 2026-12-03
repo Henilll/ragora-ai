@@ -423,6 +423,11 @@ export function WidgetEmbed({ userId }: Props) {
   const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
   const [savedSnapshot, setSavedSnapshot] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  // Issue #15: while the saved widget is loading, or if the load failed,
+  // Save stays disabled - otherwise the form sits on DEFAULT_WIDGET and a
+  // save would POST the defaults over the real config.
+  const [isLoadingWidget, setIsLoadingWidget] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const isDirty = savedSnapshot !== null && JSON.stringify(form) !== savedSnapshot;
 
   useEffect(() => {
@@ -431,15 +436,27 @@ export function WidgetEmbed({ userId }: Props) {
   }, [userId]);
 
   async function loadWidget() {
-    const existing = await getWidget(userId);
-    if (!existing) return;
-    setWidget(existing);
-    const loaded = { user_id: userId, title: existing.title, welcome_message: existing.welcome_message, suggested_questions: existing.suggested_questions ?? [], allowed_domains: existing.allowed_domains ?? [], chat_model: existing.chat_model ?? "", theme: existing.theme, accent_color: existing.accent_color, secondary_color: existing.secondary_color, logo_url: existing.logo_url, icon_label: existing.icon_label, company_name: existing.company_name || "", company_site: existing.company_site || "", company_email: existing.company_email || "", launcher_style: existing.launcher_style, launcher_circle_size: existing.launcher_circle_size ?? DEFAULT_WIDGET.launcher_circle_size, launcher_pill_size: existing.launcher_pill_size ?? DEFAULT_WIDGET.launcher_pill_size, border_radius: existing.border_radius, launcher_label: existing.launcher_label, input_placeholder: existing.input_placeholder, position: existing.position, bot_goal: existing.bot_goal, bot_role: existing.bot_role, tone: existing.tone, custom_instructions: existing.custom_instructions, fallback_message: existing.fallback_message, collect_leads: existing.collect_leads, is_enabled: existing.is_enabled };
-    setForm(loaded);
-    setSavedSnapshot(JSON.stringify(loaded));
+    setIsLoadingWidget(true);
+    setLoadError(null);
+    try {
+      const existing = await getWidget(userId);
+      if (!existing) return;
+      setWidget(existing);
+      const loaded = { user_id: userId, title: existing.title, welcome_message: existing.welcome_message, suggested_questions: existing.suggested_questions ?? [], allowed_domains: existing.allowed_domains ?? [], chat_model: existing.chat_model ?? "", theme: existing.theme, accent_color: existing.accent_color, secondary_color: existing.secondary_color, logo_url: existing.logo_url, icon_label: existing.icon_label, company_name: existing.company_name || "", company_site: existing.company_site || "", company_email: existing.company_email || "", launcher_style: existing.launcher_style, launcher_circle_size: existing.launcher_circle_size ?? DEFAULT_WIDGET.launcher_circle_size, launcher_pill_size: existing.launcher_pill_size ?? DEFAULT_WIDGET.launcher_pill_size, border_radius: existing.border_radius, launcher_label: existing.launcher_label, input_placeholder: existing.input_placeholder, position: existing.position, bot_goal: existing.bot_goal, bot_role: existing.bot_role, tone: existing.tone, custom_instructions: existing.custom_instructions, fallback_message: existing.fallback_message, collect_leads: existing.collect_leads, is_enabled: existing.is_enabled };
+      setForm(loaded);
+      setSavedSnapshot(JSON.stringify(loaded));
+    } catch (err) {
+      // getWidget returns null (not an error) when no widget exists yet, so
+      // reaching here means the load really failed - network, expired token,
+      // or backend down. Block saving until a retry succeeds.
+      setLoadError(err instanceof Error ? err.message : "Could not load your saved widget.");
+    } finally {
+      setIsLoadingWidget(false);
+    }
   }
 
   async function handleSave() {
+    if (isLoadingWidget || loadError) return;
     if (!form.title.trim()) {
       setError("Give the widget a title first, in Step 1. It shows at the top of the chat window.");
       goStep(1);
@@ -588,13 +605,21 @@ export function WidgetEmbed({ userId }: Props) {
             </div>
             <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)", fontWeight: 500 }}>{form.is_enabled ? "Live" : "Paused"}</span>
           </label>
-          <button type="button" onClick={handleSave} disabled={isSaving} className="btn-accent inline-flex h-10 items-center gap-2 px-4">
+          <button type="button" onClick={handleSave} disabled={isSaving || isLoadingWidget || loadError !== null} className="btn-accent inline-flex h-10 items-center gap-2 px-4">
             {isSaving ? <Loader2 size={15} className="animate-spin" /> : savedFlash ? <Check size={15} /> : null}
             {isSaving ? "Saving…" : savedFlash ? "Saved ✓" : isDirty ? "Save changes" : "Save"}
           </button>
         </div>
       </div>
       {error && <div className="notice-error mb-5" role="alert">{error}</div>}
+      {loadError && (
+        <div className="notice-error mb-5" role="alert">
+          Could not load your saved widget, so saving is disabled until it loads - your saved settings will not be overwritten. ({loadError}){" "}
+          <button type="button" onClick={() => void loadWidget()} className="underline underline-offset-2">
+            Retry
+          </button>
+        </div>
+      )}
       {savedFlash && <div className="notice-success mb-5">Saved. Every embed updates at once, no code change needed on your site.</div>}
       {/* Steps, like Chatbase / Fin / Botpress: Look, Behaviour, Publish. */}
       <nav className="mb-5 flex gap-1 rounded-lg border border-white/10 bg-white/[0.04] p-1" aria-label="Builder steps">
@@ -964,7 +989,7 @@ export function WidgetEmbed({ userId }: Props) {
               {copied ? "Copied!" : "Copy embed code"}
             </button>
           ) : (
-            <button type="button" onClick={handleSave} disabled={isSaving} className="btn-accent h-10 px-4">
+            <button type="button" onClick={handleSave} disabled={isSaving || isLoadingWidget || loadError !== null} className="btn-accent h-10 px-4">
               {isSaving ? "Saving…" : "Save to get embed code"}
             </button>
           )}
