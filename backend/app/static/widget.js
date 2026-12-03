@@ -258,7 +258,7 @@
       ".rag2-more{border:0;background:none;color:var(--rag2-accent);font-size:12px;font-weight:700;padding:6px 0 0;cursor:pointer}",
       ".rag2-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}",
       ".rag2-chip{border:1px solid rgba(120,130,150,.35);background:transparent;color:inherit;font-size:12.5px;padding:7px 12px;border-radius:999px;cursor:pointer;text-align:left;transition:border-color .15s,color .15s,background .15s}",
-      ".rag2-chip:hover{border-color:var(--rag2-accent);color:var(--rag2-accent)}",
+      ".rag2-chip:hover{background:var(--rag2-accent);color:var(--rag2-accent-text);border-color:rgba(120,130,150,.45)}",
       ".rag2-msg{max-width:88%;animation:rag2msg .3s ease;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}",
       ".rag2-msg p{margin:0 0 8px}.rag2-msg p:last-child{margin-bottom:0}",
       ".rag2-msg h1,.rag2-msg h2,.rag2-msg h3{margin:10px 0 6px;line-height:1.3}",
