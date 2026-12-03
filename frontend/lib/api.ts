@@ -1,4 +1,4 @@
-import { getAccessToken } from "@/lib/auth";
+import { clearSession, getAccessToken, refreshSession } from "@/lib/auth";
 
 export type ChatRole = "user" | "bot";
 
@@ -176,9 +176,9 @@ async function errorMessage(response: Response): Promise<string> {
   return text || `Request failed with ${response.status}`;
 }
 
-async function jsonRequest<T>(path: string, init?: RequestInit): Promise<T> {
+async function doRequest(path: string, init?: RequestInit): Promise<Response> {
   const token = getAccessToken();
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  return fetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -186,6 +186,28 @@ async function jsonRequest<T>(path: string, init?: RequestInit): Promise<T> {
       ...(init?.headers ?? {}),
     },
   });
+}
+
+async function jsonRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await doRequest(path, init);
+
+  if (response.status === 401) {
+    // Issue #17: the access token expired. Refresh once and retry with the
+    // new token; if the refresh fails, drop the session and send the user to
+    // sign in again instead of leaving a permanent generic load error.
+    const refreshed = await refreshSession();
+    if (refreshed) {
+      const retry = await doRequest(path, init);
+      if (retry.ok) return retry.json() as Promise<T>;
+      throw new Error(await errorMessage(retry));
+    }
+    clearSession();
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("ragora_session_expired", "1");
+      window.location.href = "/login";
+    }
+    throw new Error("Your session expired. Please sign in again.");
+  }
 
   if (!response.ok) {
     throw new Error(await errorMessage(response));
