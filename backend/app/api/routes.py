@@ -1194,6 +1194,8 @@ async def widget_regenerate(
     if not _allowed_origin(widget, http_request):
         raise HTTPException(status_code=403, detail="This widget is not enabled for this site.")
     rate_limit_ip(http_request, "widget-regenerate", limit=20, window_seconds=60)
+    check_rate_limit(http_request, "widget-regenerate-widget", widget_id, limit=300, window_seconds=60)
+    check_rate_limit(http_request, "widget-regenerate-visitor", f"{widget_id}:{payload.visitor_id}", limit=30, window_seconds=60)
     owner_user_id = widget["user_id"]
     started_at = time.perf_counter()
     context, sources = await _retrieve_context(owner_user_id, payload.question, db, embeddings, settings)
