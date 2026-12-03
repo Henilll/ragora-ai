@@ -120,7 +120,8 @@ class TestAllowedOrigin(unittest.TestCase):
         self.assertTrue(_allowed_origin(widget, _fake_request(origin="https://shop.example.com")))
         self.assertFalse(_allowed_origin(widget, _fake_request(origin="https://evil.com")))
         self.assertTrue(_allowed_origin({"allowed_domains": []}, _fake_request(origin="https://evil.com")))
-        self.assertTrue(_allowed_origin(widget, _fake_request(origin="")))
+        # Issue #12: no verifiable origin must not pass an allowlist check.
+        self.assertFalse(_allowed_origin(widget, _fake_request(origin="")))
 
 
 if __name__ == "__main__":
