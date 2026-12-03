@@ -79,6 +79,32 @@ export function clearSession() {
   if (isSupabaseAuthConfigured) void supabase.auth.signOut();
 }
 
+let refreshPromise: Promise<AuthSession | null> | null = null;
+
+async function doRefresh(): Promise<AuthSession | null> {
+  const session = getSession();
+  if (!session?.refresh_token) return null;
+  try {
+    const next = await authRequest<AuthSession>("/auth/refresh", { refresh_token: session.refresh_token });
+    saveSession(next);
+    return next;
+  } catch {
+    return null;
+  }
+}
+
+export function refreshSession(): Promise<AuthSession | null> {
+  // Issue #17: one in-flight refresh shared by concurrent 401s. The backend
+  // rotates the refresh token on use, so parallel refresh calls would
+  // invalidate each other and all but the first would fail.
+  if (!refreshPromise) {
+    refreshPromise = doRefresh().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
 async function bridgeSupabaseAccessToken(accessToken: string) {
   const session = await authRequest<AuthSession>("/auth/supabase", { access_token: accessToken });
   saveSession(session);

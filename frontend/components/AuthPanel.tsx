@@ -131,6 +131,14 @@ export function AuthPanel({ mode }: AuthPanelProps) {
     });
   }, [mode]);
 
+  useEffect(() => {
+    // Issue #17: landed here after an expired session was cleared.
+    if (mode !== "login") return;
+    if (sessionStorage.getItem("ragora_session_expired") !== "1") return;
+    sessionStorage.removeItem("ragora_session_expired");
+    setNotice({ kind: "error", text: "Your session expired. Please sign in again." });
+  }, [mode]);
+
   async function handleOAuth(provider: "google" | "github") {
     setLoading(true);
     setNotice(null);
