@@ -851,6 +851,138 @@ class DatabaseService:
             "recent_visitors": recent,
         }
 
+    async def insert_widget_visit(
+        self,
+        widget_id: str,
+        owner_user_id: str,
+        visitor_id: str,
+        country_code: str | None = None,
+        city: str | None = None,
+    ) -> bool:
+        # Site-visit telemetry: one row per visitor per day (unique on
+        # widget_id, visitor_id, visit_date). A repeat load the same day
+        # conflicts with 409: already counted, not an error.
+        today = datetime.now(timezone.utc).date().isoformat()
+        try:
+            await self._request(
+                "POST",
+                "widget_visits",
+                json={
+                    "widget_id": widget_id,
+                    "owner_user_id": owner_user_id,
+                    "visitor_id": visitor_id,
+                    "visit_date": today,
+                    "country_code": country_code,
+                    "city": city,
+                },
+            )
+        except ExternalServiceError as exc:
+            if exc.status_code == 409:
+                return False
+            raise
+        return True
+
+    async def admin_site_visitors(self, days: int = 90) -> dict:
+        # Site-visit stats from widget_visits: every widget load, not only
+        # visitors who messaged. Rows are one per visitor per day, so a
+        # row count is a unique-visitor count for that date; lifetime
+        # uniques are distinct visitor_ids across the fetched rows.
+        # The fetch caps at 10k rows (most recent first); at current
+        # volumes that covers everything recorded so far.
+        rows = (await self._request(
+            "GET",
+            "widget_visits",
+            params={
+                "select": "widget_id,owner_user_id,visitor_id,visit_date,country_code,city,created_at",
+                "order": "created_at.desc",
+                "limit": "10000",
+            },
+        )).json()
+        now = datetime.now(timezone.utc)
+        today = now.date().isoformat()
+        day7_start = (now - timedelta(days=7)).date().isoformat()
+        day30_start = (now - timedelta(days=30)).date().isoformat()
+
+        def _visit_date(row: dict) -> str:
+            return (row.get("visit_date") or "")[:10]
+
+        visitors: set[str] = set()
+        visitors_today: set[str] = set()
+        visitors_7d: set[str] = set()
+        visitors_30d: set[str] = set()
+        daily_counts: dict[str, set[str]] = {}
+        by_widget_visitors: dict[str, set[str]] = {}
+        latest_country: dict[str, str] = {}
+        for row in rows:
+            visitor_id = row.get("visitor_id") or ""
+            if not visitor_id:
+                continue
+            visit_date = _visit_date(row)
+            visitors.add(visitor_id)
+            if visit_date == today:
+                visitors_today.add(visitor_id)
+            if visit_date >= day7_start:
+                visitors_7d.add(visitor_id)
+            if visit_date >= day30_start:
+                visitors_30d.add(visitor_id)
+            if visit_date:
+                daily_counts.setdefault(visit_date, set()).add(visitor_id)
+            widget_id = row.get("widget_id") or ""
+            by_widget_visitors.setdefault(widget_id, set()).add(visitor_id)
+            # Rows arrive newest first, so the first country seen per
+            # visitor is their latest one; each visitor counts once,
+            # under that country.
+            latest_country.setdefault(visitor_id, (row.get("country_code") or "").upper())
+
+        daily = []
+        for offset in range(days - 1, -1, -1):
+            date = (now - timedelta(days=offset)).date().isoformat()
+            daily.append({"date": date, "visitors": len(daily_counts.get(date, set()))})
+        by_country_counts: dict[str, int] = {}
+        for code in latest_country.values():
+            by_country_counts[code] = by_country_counts.get(code, 0) + 1
+        by_country = sorted(
+            (
+                {"country_code": code, "visitors": count}
+                for code, count in by_country_counts.items()
+            ),
+            key=lambda bucket: bucket["visitors"],
+            reverse=True,
+        )
+        by_widget = sorted(
+            (
+                {"widget_id": widget_id, "visitors": len(ids)}
+                for widget_id, ids in by_widget_visitors.items()
+                if widget_id
+            ),
+            key=lambda bucket: bucket["visitors"],
+            reverse=True,
+        )[:10]
+        recent_visits = [
+            {
+                "visitor_id": row.get("visitor_id") or "",
+                "widget_id": row.get("widget_id") or "",
+                "country_code": (row.get("country_code") or "").upper(),
+                "city": row.get("city") or "",
+                "visit_date": _visit_date(row),
+                "created_at": row.get("created_at") or "",
+            }
+            for row in rows[:25]
+            if row.get("visitor_id")
+        ]
+        return {
+            "days": days,
+            "total_visitors": len(visitors),
+            "visitors_today": len(visitors_today),
+            "visitors_7d": len(visitors_7d),
+            "visitors_30d": len(visitors_30d),
+            "total_visits": len(rows),
+            "daily": daily,
+            "by_country": by_country,
+            "by_widget": by_widget,
+            "recent_visits": recent_visits,
+        }
+
     async def _request(self, method: str, path: str, **kwargs) -> httpx.Response:
         response = await self._client.request(method, path, **kwargs)
         try:

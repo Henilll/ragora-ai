@@ -109,6 +109,47 @@ class AdminVisitors(BaseModel):
     recent_visitors: list[AdminRecentVisitor]
 
 
+class WidgetVisitRequest(BaseModel):
+    visitor_id: str = Field(min_length=1, max_length=128)
+
+
+class AdminSiteVisitorDay(BaseModel):
+    date: str  # YYYY-MM-DD (UTC)
+    visitors: int
+
+
+class AdminSiteVisitorCountry(BaseModel):
+    country_code: str  # 2-letter code, "" when the visitor's country is unknown
+    visitors: int
+
+
+class AdminSiteVisitorWidget(BaseModel):
+    widget_id: str
+    visitors: int
+
+
+class AdminSiteRecentVisit(BaseModel):
+    visitor_id: str
+    widget_id: str
+    country_code: str
+    city: str
+    visit_date: str
+    created_at: datetime
+
+
+class AdminSiteVisitors(BaseModel):
+    days: int
+    total_visitors: int  # lifetime unique visitor_ids (up to the 10k-row fetch cap)
+    visitors_today: int
+    visitors_7d: int
+    visitors_30d: int
+    total_visits: int  # rows = one per visitor per day
+    daily: list[AdminSiteVisitorDay]
+    by_country: list[AdminSiteVisitorCountry]
+    by_widget: list[AdminSiteVisitorWidget]
+    recent_visits: list[AdminSiteRecentVisit]
+
+
 class SignupResponse(BaseModel):
     email: str
     verification_required: bool = True
