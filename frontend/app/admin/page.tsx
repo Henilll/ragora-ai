@@ -240,6 +240,10 @@ export default function AdminPage() {
                     </p>
                   </div>
                 </div>
+                <Link href="/admin/site-visitors" className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.045] px-3 text-xs font-semibold text-white hover:bg-white/[0.08]">
+                  <MapPin size={14} />
+                  Site visitors - map &amp; daily
+                </Link>
               </div>
 
               <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

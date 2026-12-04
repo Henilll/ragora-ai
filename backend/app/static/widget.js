@@ -835,6 +835,9 @@
         state.config = Object.assign(state.config, config || {});
         if (state.config.is_enabled === false) { root.style.display = "none"; return; }
         setThemeAndBrand();
+        // Site-visit telemetry: one beacon per page load; the backend
+        // dedupes it to one row per visitor per day. Fire and forget.
+        fetch(apiBase + "/widgets/" + encodeURIComponent(widgetId) + "/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor_id: visitorId }) }).catch(function () {});
         if (loadMessages()) {
           state.messages.forEach(function (m) { addMessage(m, { noActions: false }); });
           scrollToBottom(true);

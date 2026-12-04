@@ -120,6 +120,43 @@ export type AdminVisitors = {
   recent_visitors: AdminRecentVisitor[];
 };
 
+export type AdminSiteVisitorDay = {
+  date: string;
+  visitors: number;
+};
+
+export type AdminSiteVisitorCountry = {
+  country_code: string;
+  visitors: number;
+};
+
+export type AdminSiteVisitorWidget = {
+  widget_id: string;
+  visitors: number;
+};
+
+export type AdminSiteRecentVisit = {
+  visitor_id: string;
+  widget_id: string;
+  country_code: string;
+  city: string;
+  visit_date: string;
+  created_at: string;
+};
+
+export type AdminSiteVisitors = {
+  days: number;
+  total_visitors: number;
+  visitors_today: number;
+  visitors_7d: number;
+  visitors_30d: number;
+  total_visits: number;
+  daily: AdminSiteVisitorDay[];
+  by_country: AdminSiteVisitorCountry[];
+  by_widget: AdminSiteVisitorWidget[];
+  recent_visits: AdminSiteRecentVisit[];
+};
+
 export type AdminApiKey = {
   id: string;
   service: "groq" | "mistral" | "gemini";
@@ -380,6 +417,10 @@ export function getAdminOverview() {
 
 export function getAdminVisitors(days = 90) {
   return jsonRequest<AdminVisitors>(`/admin/visitors?days=${days}`);
+}
+
+export function getAdminSiteVisitors(days = 90) {
+  return jsonRequest<AdminSiteVisitors>(`/admin/site-visitors?days=${days}`);
 }
 
 export function getAdminUsers() {

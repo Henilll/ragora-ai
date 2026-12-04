@@ -130,6 +130,25 @@ create table if not exists public.widget_chats (
 create index if not exists widget_chats_timestamp_idx
   on public.widget_chats (timestamp desc);
 
+-- Site visits: one row per visitor per day per widget (the widget sends a
+-- visit beacon on every page load; the unique key dedupes it to one row).
+create table if not exists public.widget_visits (
+  id bigserial primary key,
+  widget_id text not null,
+  owner_user_id text not null,
+  visitor_id text not null,
+  visit_date date not null default CURRENT_DATE,
+  country_code text,
+  city text,
+  created_at timestamptz not null default now(),
+  unique(widget_id, visitor_id, visit_date)
+);
+
+create index if not exists widget_visits_owner_date_idx
+  on public.widget_visits (owner_user_id, visit_date desc);
+create index if not exists widget_visits_widget_date_idx
+  on public.widget_visits (widget_id, visit_date desc);
+
 create index if not exists documents_user_created_idx
   on public.documents (user_id, created_at desc);
 
@@ -229,6 +248,7 @@ alter table public.document_chunks enable row level security;
 alter table public.chats enable row level security;
 alter table public.chat_widgets enable row level security;
 alter table public.widget_chats enable row level security;
+alter table public.widget_visits enable row level security;
 
 -- The FastAPI backend uses the service role key and always filters by user_id.
 -- If you later expose Supabase directly to the browser, replace these with auth.uid()-based policies.

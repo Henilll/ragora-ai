@@ -27,6 +27,7 @@ from app.models.schemas import (
     AdminApiKeyCreate,
     AdminApiKeyUpdate,
     AdminOverview,
+    AdminSiteVisitors,
     AdminVisitors,
     AuthResponse,
     SignupResponse,
@@ -43,6 +44,7 @@ from app.models.schemas import (
     VerifyEmailRequest,
     WidgetChatRequest,
     WidgetFeedbackRequest,
+    WidgetVisitRequest,
     RegenerateRequest,
     WidgetConfig,
     WidgetConfigRequest,
@@ -598,6 +600,16 @@ async def admin_visitors(
     return await db.admin_visitors(days=days)
 
 
+@router.get("/admin/site-visitors", response_model=AdminSiteVisitors)
+async def admin_site_visitors(
+    days: int = 90,
+    admin: dict = Depends(get_admin_user),
+    db: DatabaseService = Depends(get_db),
+) -> dict:
+    days = min(max(days, 1), 365)
+    return await db.admin_site_visitors(days=days)
+
+
 @router.get("/admin/users")
 async def admin_users(
     admin: dict = Depends(get_admin_user),
@@ -1062,6 +1074,39 @@ async def public_widget_config(widget_id: str, request: Request, db: DatabaseSer
         "collect_leads": widget["collect_leads"],
         "is_enabled": widget.get("is_enabled", True),
     }
+
+
+@router.post("/widgets/{widget_id}/visit")
+async def widget_visit(
+    widget_id: str,
+    payload: WidgetVisitRequest,
+    request: Request,
+    db: DatabaseService = Depends(get_db),
+) -> dict:
+    # Site-visit telemetry: the widget fires this once per page load.
+    # Best effort only - a failure here must never affect the chat, so a
+    # recording error still returns ok. Same allowlist gate as config/chat.
+    rate_limit_ip(request, "widget-visit", limit=120, window_seconds=60)
+    check_rate_limit(request, "widget-visit-widget", widget_id, limit=1000, window_seconds=60)
+    widget = await db.get_widget_any(widget_id=widget_id)
+    if not widget:
+        raise HTTPException(status_code=404, detail="Widget not found.")
+    if not _allowed_origin(widget, request):
+        raise HTTPException(status_code=403, detail="This widget is not enabled for this site.")
+    if widget.get("is_enabled") is False:
+        return {"ok": True}
+    geo = _visitor_geo(request)
+    try:
+        await db.insert_widget_visit(
+            widget_id=widget_id,
+            owner_user_id=widget["user_id"],
+            visitor_id=payload.visitor_id,
+            country_code=geo["country_code"],
+            city=geo["city"],
+        )
+    except ExternalServiceError as exc:
+        logger.warning("widget visit not recorded for %s: %s", widget_id, exc)
+    return {"ok": True}
 
 
 @router.post("/widgets/{widget_id}/chat", response_model=ChatResponse)
