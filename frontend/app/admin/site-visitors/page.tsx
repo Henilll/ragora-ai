@@ -153,8 +153,8 @@ export default function AdminSiteVisitorsPage() {
                   {geo ? (
                     <ComposableMap projectionConfig={{ scale: 147 }} className="w-full">
                       <Geographies geography={geo}>
-                        {({ geographies }) =>
-                          geographies.map((geography) => {
+                        {({ geographies }: any) =>
+                          geographies.map((geography: any) => {
                             const code =
                               (geography.properties?.["ISO3166-1-Alpha-2"] as string | undefined) ?? "";
                             const visitors = byCountry.get(code) ?? 0;
