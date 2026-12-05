@@ -60,6 +60,8 @@ create table if not exists public.documents (
   -- processing (background embedding killed after the upload response)
   -- can be re-embedded without the original file, via retry-embedding.
   extracted_text text,
+  -- Issue #18: why a document failed, shown in the dashboard.
+  last_error text not null default '',
   created_at timestamptz not null default now()
 );
 

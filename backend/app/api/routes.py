@@ -816,7 +816,7 @@ async def _process_upload_chunks(
     except Exception as exc:  # noqa: BLE001 - background failures must mark the document failed, not hang it
         logger.warning("background upload failed for %s: %s", document_id, exc)
         try:
-            await db.update_document_status(document_id=document_id, status="failed")
+            await db.update_document_status(document_id=document_id, status="failed", last_error=str(exc)[:500])
         except Exception:
             pass
 
@@ -885,20 +885,20 @@ async def upload_pdf(
             )
         background_tasks.add_task(_process_upload_chunks, db, embeddings, settings, workspace, document_id, chunks)
         return UploadResponse(document_id=document_id, file_name=filename, chunk_count=len(chunks), status="processing")
-    except HTTPException:
+    except HTTPException as exc:
         if document_id:
-            await db.update_document_status(document_id=document_id, status="failed")
+            await db.update_document_status(document_id=document_id, status="failed", last_error=str(exc.detail)[:500])
         raise
     except ExternalServiceError as exc:
         if document_id:
-            await db.update_document_status(document_id=document_id, status="failed")
+            await db.update_document_status(document_id=document_id, status="failed", last_error=f"{exc.service}: {exc.detail}"[:500])
         ref = _new_reference()
         logger.warning("upload failed ref=%s: %s %s", ref, exc.service, exc.detail)
         status_code = 502 if exc.status_code is None or exc.status_code >= 500 else 400
         raise HTTPException(status_code=status_code, detail=_generic_error(ref)) from exc
     except Exception as exc:  # noqa: BLE001
         if document_id:
-            await db.update_document_status(document_id=document_id, status="failed")
+            await db.update_document_status(document_id=document_id, status="failed", last_error="Upload failed. Please try again.")
         ref = _new_reference()
         logger.warning("upload failed unexpectedly ref=%s: %s", ref, exc)
         raise HTTPException(status_code=500, detail=_generic_error(ref)) from exc

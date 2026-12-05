@@ -239,6 +239,8 @@ class DocumentItem(BaseModel):
     status: str = "ready"
     chunk_count: int
     created_at: datetime
+    # Issue #18: why a document failed, shown in the dashboard.
+    last_error: str = ""
 
 
 class UploadResponse(BaseModel):
