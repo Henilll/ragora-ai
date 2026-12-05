@@ -199,6 +199,64 @@ def _format_active_documents(documents: list[dict]) -> str:
     return "\n".join(lines)
 
 
+# Issue #19: follow-up questions ("what about exchanges?", "tell me
+# more") embed pronouns / fragments, so vector search returns unrelated
+# chunks. When the message looks like a follow-up, retrieval uses the
+# previous user question + the current one; the LLM still sees the
+# original question. Rule-based, no extra LLM call, and a missed cue
+# just falls back to the raw question.
+_FOLLOW_UP_PREFIXES = (
+    "what about",
+    "how about",
+    "and ",
+    "tell me more",
+    "more",
+    "why",
+    "what else",
+    "also",
+)
+_FOLLOW_UP_PRONOUNS = {
+    "it", "its", "they", "them", "their", "this", "that", "these", "those",
+    "one", "second", "third",
+}
+
+
+def _is_follow_up(question: str) -> bool:
+    text = " ".join(question.strip().lower().rstrip("?!. ").split())
+    if not text:
+        return False
+    if text.startswith(_FOLLOW_UP_PREFIXES):
+        return True
+    words = re.findall(r"[a-z]+", text)
+    return len(words) <= 6 and any(word in _FOLLOW_UP_PRONOUNS for word in words)
+
+
+def _prior_user_messages(rows: list[dict], current_question: str) -> list[str]:
+    """Last 2 user messages before the current one, oldest first.
+
+    Playground history is chronological, widget history is most recent
+    first, so rows are ordered by timestamp. The current message was
+    already inserted before retrieval, so it is dropped by content.
+    """
+    normalized_current = _normalize_message(current_question)
+    seen: list[tuple[str, str]] = []
+    for row in rows:
+        if row.get("role") != "user":
+            continue
+        message = " ".join(str(row.get("message") or "").split())
+        if not message or _normalize_message(message) == normalized_current:
+            continue
+        seen.append((str(row.get("timestamp") or ""), message))
+    seen.sort(key=lambda item: item[0])
+    return [message for _, message in seen[-2:]]
+
+
+def _standalone_query(question: str, prior_user_messages: list[str]) -> str:
+    if not prior_user_messages or not _is_follow_up(question):
+        return question
+    return f"{prior_user_messages[-1]} {question}".strip()
+
+
 def _format_recent_memory(rows: list[dict], current_question: str) -> str:
     if not rows:
         return "No earlier conversation in this workspace."
@@ -945,8 +1003,14 @@ async def chat(
             return StreamingResponse(_stream_static_answer(answer), media_type="text/event-stream")
         return ChatResponse(answer=answer, sources=[])
 
-    context, sources = await _retrieve_context(workspace, request.message, db, embeddings, settings)
-    memory = _format_recent_memory(await db.get_recent_history(workspace, limit=12), request.message)
+    try:
+        recent_rows = await db.get_recent_history(workspace, limit=12)
+    except Exception as exc:  # noqa: BLE001 - history is an enhancement, never fail a chat on it
+        logger.warning("playground history failed: %s", exc)
+        recent_rows = []
+    retrieval_question = _standalone_query(request.message, _prior_user_messages(recent_rows, request.message))
+    context, sources = await _retrieve_context(workspace, retrieval_question, db, embeddings, settings)
+    memory = _format_recent_memory(recent_rows, request.message)
     payload = RagAnswerInput(
         workspace=workspace,
         question=request.message,
@@ -1160,13 +1224,15 @@ async def widget_chat(
             return StreamingResponse(_stream_static_answer(answer), media_type="text/event-stream")
         return ChatResponse(answer=answer, sources=[])
 
-    context, sources = await _retrieve_context(owner_user_id, payload.message, db, embeddings, settings)
     try:
         visitor_rows = await db.get_widget_chats_for_visitor(widget_id, payload.visitor_id, limit=20)
         memory = _format_widget_memory(visitor_rows, payload.message)
     except Exception as exc:  # noqa: BLE001 - memory is an enhancement, never fail a chat on it
         logger.warning("widget memory failed: %s", exc)
         memory = "No earlier visitor messages in this conversation."
+        visitor_rows = []
+    retrieval_question = _standalone_query(payload.message, _prior_user_messages(visitor_rows, payload.message))
+    context, sources = await _retrieve_context(owner_user_id, retrieval_question, db, embeddings, settings)
 
     if payload.stream:
         return StreamingResponse(
@@ -1243,13 +1309,15 @@ async def widget_regenerate(
     check_rate_limit(http_request, "widget-regenerate-visitor", f"{widget_id}:{payload.visitor_id}", limit=30, window_seconds=60)
     owner_user_id = widget["user_id"]
     started_at = time.perf_counter()
-    context, sources = await _retrieve_context(owner_user_id, payload.question, db, embeddings, settings)
     try:
         visitor_rows = await db.get_widget_chats_for_visitor(widget_id, payload.visitor_id, limit=20)
         memory = _format_widget_memory(visitor_rows, payload.question)
     except Exception as exc:  # noqa: BLE001
         logger.warning("regenerate memory failed: %s", exc)
         memory = "No earlier visitor messages in this conversation."
+        visitor_rows = []
+    retrieval_question = _standalone_query(payload.question, _prior_user_messages(visitor_rows, payload.question))
+    context, sources = await _retrieve_context(owner_user_id, retrieval_question, db, embeddings, settings)
     answer = await llm.answer_widget(context=context, question=payload.question, widget=widget, memory=memory)
     await db.insert_widget_chat(
         widget_id, owner_user_id, payload.visitor_id, answer, "bot",
