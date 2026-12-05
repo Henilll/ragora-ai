@@ -83,6 +83,14 @@ export function DocumentList({ documents, onDelete, onRetry }: Props) {
                     {document.status === "processing" ? "Processing" : document.status === "failed" ? "Failed" : `${document.chunk_count} chunks`}
                   </p>
                 </div>
+                {document.status === "failed" && document.last_error ? (
+                  <p
+                    style={{ fontSize: "0.6875rem", color: "#fda4af", marginTop: "0.25rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                    title={document.last_error}
+                  >
+                    {document.last_error}
+                  </p>
+                ) : null}
               </div>
               {(document.status === "processing" || document.status === "failed") && onRetry && (
                 <button

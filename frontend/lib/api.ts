@@ -18,6 +18,8 @@ export type DocumentItem = {
   status?: "processing" | "ready" | "failed";
   chunk_count: number;
   created_at: string;
+  // Issue #18: why the document failed, shown under the status.
+  last_error?: string;
 };
 
 export type WidgetConfig = {

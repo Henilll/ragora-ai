@@ -70,6 +70,8 @@ export default function DashboardPage() {
   const [showSources, setShowSources] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const currentView = NAV_ITEMS.find((n) => n.id === activeView) ?? NAV_ITEMS[0];
+  // Issue #18: drives the polling effect below.
+  const hasProcessing = documents.some((d) => d.status === "processing");
 
   useEffect(() => {
     const session = getSession();
@@ -85,6 +87,15 @@ export default function DashboardPage() {
     void refreshAll(userId);
   }, [userId]);
 
+  // Issue #18: poll document status while any doc is processing, so a
+  // document moves Processing -> Ready without a manual Refresh. Only
+  // documents are refetched, not analytics or history.
+  useEffect(() => {
+    if (!userId || !hasProcessing) return;
+    const timer = setInterval(() => void refreshDocuments(userId), 5000);
+    return () => clearInterval(timer);
+  }, [userId, hasProcessing]);
+
   async function refreshAll(uid = userId) {
     if (!uid) return;
     const [history, docs, stats, wh] = await Promise.allSettled([
@@ -96,6 +107,15 @@ export default function DashboardPage() {
     if (wh.status === "fulfilled") setWidgetHistory(wh.value);
     const failed = [history, docs, stats, wh].filter((r) => r.status === "rejected");
     setLoadError(failed.length > 0 ? "Some dashboard data did not load. Your documents and settings are unchanged - try Refresh below." : null);
+  }
+
+  async function refreshDocuments(uid = userId) {
+    if (!uid) return;
+    try {
+      setDocuments(await getDocuments(uid));
+    } catch {
+      // Polling must never break the page; the next tick retries.
+    }
   }
 
   async function handleHistorySearch(query: string) {
@@ -324,7 +344,7 @@ export default function DashboardPage() {
                   </section>
 
                   <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Workspace numbers">
-                    <StatCard icon={FileStack} label="Sources" value={`${readyDocs} / ${documents.length}`} detail={processingDocs > 0 ? `${processingDocs} still processing.` : failedDocs > 0 ? `${failedDocs} failed - re-upload those files.` : "Ready sources answer widget questions."} />
+                    <StatCard icon={FileStack} label="Sources" value={`${readyDocs} / ${documents.length}`} detail={processingDocs > 0 ? `${processingDocs} still processing.` : failedDocs > 0 ? `${failedDocs} failed - retry from Sources, or re-upload.` : "Ready sources answer widget questions."} />
                     <StatCard icon={MessageCircle} label="Visitor questions" value={analytics?.user_messages ?? 0} detail="Questions asked through the embedded widget." />
                     <StatCard icon={BarChart3} label="Unique visitors" value={analytics?.unique_visitors ?? 0} detail="Distinct visitors who chatted with the widget." />
                     <StatCard icon={CircleAlert} label="Unanswered" value={analytics?.unanswered_count ?? 0} detail={analytics && analytics.unanswered_count > 0 ? "These questions need a new source document." : "No unanswered questions in this period."} />

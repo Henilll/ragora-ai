@@ -289,8 +289,25 @@ class DatabaseService:
             json={"chunk_count": chunk_count, "status": status},
         )
 
-    async def update_document_status(self, document_id: str, status: str) -> None:
-        await self._request("PATCH", "documents", params={"id": f"eq.{document_id}"}, json={"status": status})
+    async def update_document_status(self, document_id: str, status: str, last_error: str | None = None) -> None:
+        # Issue #18: the failure reason is stored with the document so the
+        # dashboard can show it. A document going back to "processing"
+        # (retry / re-upload) clears the stale reason.
+        payload: dict[str, str] = {"status": status}
+        if last_error is not None:
+            payload["last_error"] = last_error[:500]
+        elif status == "processing":
+            payload["last_error"] = ""
+        try:
+            await self._request("PATCH", "documents", params={"id": f"eq.{document_id}"}, json=payload)
+        except ExternalServiceError as exc:
+            # The migration adding last_error has not run yet: retry with
+            # the status only so the document never gets stuck.
+            if "last_error" not in (exc.detail or ""):
+                raise
+            logger.warning("documents.last_error column missing - run supabase/document_last_error_migration.sql; status updated without a reason")
+            payload.pop("last_error", None)
+            await self._request("PATCH", "documents", params={"id": f"eq.{document_id}"}, json=payload)
 
     async def delete_document_chunks(self, document_id: str) -> None:
         # Used when re-uploading a failed / processing document: the old
