@@ -427,11 +427,13 @@ class DatabaseService:
             },
         )
 
-    async def get_history(self, user_id: str) -> list[dict]:
+    async def get_history(self, user_id: str, limit: int = 100) -> list[dict]:
+        # Issue #24: bounded - a workspace with 1,000+ messages used to
+        # return every row on each /history call.
         response = await self._request(
             "GET",
             "chats",
-            params={"select": "*", "user_id": f"eq.{user_id}", "order": "timestamp.asc"},
+            params={"select": "*", "user_id": f"eq.{user_id}", "order": "timestamp.asc", "limit": str(limit)},
         )
         return response.json()
 
@@ -443,12 +445,17 @@ class DatabaseService:
         )
         return list(reversed(response.json()))
 
-    async def get_documents(self, user_id: str) -> list[dict]:
-        response = await self._request(
-            "GET",
-            "documents",
-            params={"select": "*", "user_id": f"eq.{user_id}", "order": "created_at.desc"},
-        )
+    async def get_documents(self, user_id: str, limit: int | None = None, offset: int = 0) -> list[dict]:
+        # Issue #24: limit/offset are pushed to the query when given.
+        # limit=None keeps the old behaviour (all rows) for internal
+        # callers that need the full document list - chat context and
+        # get_document_map - while the /documents route passes its own
+        # limit/offset instead of slicing in Python.
+        params: dict[str, str] = {"select": "*", "user_id": f"eq.{user_id}", "order": "created_at.desc"}
+        if limit is not None:
+            params["limit"] = str(limit)
+            params["offset"] = str(offset)
+        response = await self._request("GET", "documents", params=params)
         return response.json()
 
     async def get_document_map(self, user_id: str) -> dict[str, dict]:
@@ -589,17 +596,19 @@ class DatabaseService:
         rows = response.json()
         return rows[0] if rows else None
 
-    async def get_widget_chats(self, user_id: str, limit: int = 500) -> list[dict]:
-        response = await self._request(
-            "GET",
-            "widget_chats",
-            params={
-                "select": "*",
-                "owner_user_id": f"eq.{user_id}",
-                "order": "timestamp.desc",
-                "limit": str(limit),
-            },
-        )
+    async def get_widget_chats(self, user_id: str, limit: int = 500, since: str | None = None) -> list[dict]:
+        # Issue #24: `since` pushes a date filter into the query - the
+        # analytics route used to fetch up to 500 rows and filter by
+        # days in Python.
+        params: dict[str, str] = {
+            "select": "*",
+            "owner_user_id": f"eq.{user_id}",
+            "order": "timestamp.desc",
+            "limit": str(limit),
+        }
+        if since:
+            params["timestamp"] = f"gte.{since}"
+        response = await self._request("GET", "widget_chats", params=params)
         return response.json()
 
     async def get_widget(self, widget_id: str) -> dict | None:
@@ -651,14 +660,14 @@ class DatabaseService:
         )
 
     async def get_widget_feedback_counts(self, owner_user_id: str, widget_id: str | None = None) -> dict:
-        params: dict[str, str] = {"select": "rating", "owner_user_id": f"eq.{owner_user_id}"}
+        # Issue #24: two count=exact queries instead of fetching every
+        # rating row and counting in Python.
+        base: dict[str, str] = {"owner_user_id": f"eq.{owner_user_id}"}
         if widget_id:
-            params["widget_id"] = f"eq.{widget_id}"
-        response = await self._request("GET", "widget_feedback", params=params)
-        rows = response.json()
+            base["widget_id"] = f"eq.{widget_id}"
         return {
-            "helpful": sum(1 for r in rows if r.get("rating") == "helpful"),
-            "not_helpful": sum(1 for r in rows if r.get("rating") == "not_helpful"),
+            "helpful": await self._count("widget_feedback", {**base, "rating": "eq.helpful"}),
+            "not_helpful": await self._count("widget_feedback", {**base, "rating": "eq.not_helpful"}),
         }
 
     async def get_widget_analytics_sql(self, owner_user_id: str) -> dict | None:
@@ -681,6 +690,32 @@ class DatabaseService:
             "documents",
             params={"user_id": f"eq.{user_id}", "id": f"eq.{document_id}"},
         )
+
+    async def delete_user(self, workspace: str) -> None:
+        """Delete a workspace and everything it owns, in dependency order.
+
+        Issue #25: `user_id` on documents/chats/widgets is the workspace
+        string, not users.id, so no FK can enforce that ownership - the
+        full uuid migration (option (a) in the issue) is a breaking
+        backfill and is out of scope here. What this method enforces:
+        after it runs, zero rows remain for the workspace in every
+        workspace-owned table. Children are deleted explicitly, so it
+        works with or without the widget FK migration; refresh_sessions
+        and email_verifications cascade from users(id) automatically
+        when the users row goes. api_keys are a shared pool with no user
+        column and are deliberately untouched.
+        """
+        for table, column in [
+            ("document_chunks", "user_id"),
+            ("widget_feedback", "owner_user_id"),
+            ("widget_visits", "owner_user_id"),
+            ("widget_chats", "owner_user_id"),
+            ("documents", "user_id"),
+            ("chats", "user_id"),
+            ("chat_widgets", "user_id"),
+        ]:
+            await self._request("DELETE", table, params={column: f"eq.{workspace}"})
+        await self._request("DELETE", "users", params={"workspace": f"eq.{workspace}"})
 
     async def list_api_keys(self, service: str | None = None, include_values: bool = False) -> list[dict]:
         params = {
@@ -803,10 +838,12 @@ class DatabaseService:
         users = await self.list_users(limit=500)
         auth_users = await self.list_auth_users(per_page=500)
         docs = (await self._request("GET", "documents", params={"select": "id,status,chunk_count"})).json()
-        keys = await self.list_api_keys(include_values=False)
-        widgets = (await self._request("GET", "chat_widgets", params={"select": "id,is_enabled"})).json()
-        chats = (await self._request("GET", "chats", params={"select": "id"})).json()
-        widget_chats = (await self._request("GET", "widget_chats", params={"select": "id"})).json()
+        # Issue #24: chat history counts come from count=exact instead of
+        # fetching whole tables and len()ing them in Python, so the
+        # overview cost stays flat as history grows. Documents are still
+        # fetched - the status breakdown and chunk sum need the rows, and
+        # documents do not grow with chat history. Users/auth users are
+        # bounded by user count, not history.
         return {
             "users": len(auth_users) or len(users),
             "admins": len([user for user in users if user.get("is_admin")]),
@@ -815,12 +852,12 @@ class DatabaseService:
             "processing_documents": len([doc for doc in docs if doc.get("status") == "processing"]),
             "failed_documents": len([doc for doc in docs if doc.get("status") == "failed"]),
             "chunks": sum(doc.get("chunk_count") or 0 for doc in docs),
-            "chats": len(chats),
-            "widgets": len(widgets),
-            "live_widgets": len([widget for widget in widgets if widget.get("is_enabled")]),
-            "widget_messages": len(widget_chats),
-            "api_keys": len(keys),
-            "enabled_api_keys": len([key for key in keys if key.get("is_enabled")]),
+            "chats": await self._count("chats"),
+            "widgets": await self._count("chat_widgets"),
+            "live_widgets": await self._count("chat_widgets", {"is_enabled": "eq.true"}),
+            "widget_messages": await self._count("widget_chats"),
+            "api_keys": await self._count("api_keys"),
+            "enabled_api_keys": await self._count("api_keys", {"is_enabled": "eq.true"}),
         }
 
     async def admin_visitors(self, days: int = 90) -> dict:
@@ -1027,6 +1064,26 @@ class DatabaseService:
             "recent_visits": recent_visits,
         }
 
+    async def _count(self, path: str, params: dict[str, str] | None = None) -> int:
+        """Row count via PostgREST count=exact, without fetching rows.
+
+        Issue #24: a `select=id&limit=0` request with
+        `Prefer: count=exact` returns the total in the Content-Range
+        header and an empty body. If the header is missing (older
+        PostgREST / proxy stripping it), fall back to fetching the rows
+        and counting them, as before.
+        """
+        query: dict[str, str] = {"select": "id", "limit": "0"}
+        if params:
+            query.update(params)
+        response = await self._request("GET", path, params=query, headers={"Prefer": "count=exact"})
+        total = _parse_content_range_total(response.headers.get("Content-Range", ""))
+        if total is not None:
+            return total
+        logger.warning("count=exact unavailable for %s - falling back to row fetch", path)
+        rows = (await self._request("GET", path, params={"select": "id", **(params or {})})).json()
+        return len(rows)
+
     async def _request(self, method: str, path: str, **kwargs) -> httpx.Response:
         response = await self._client.request(method, path, **kwargs)
         try:
@@ -1038,6 +1095,14 @@ class DatabaseService:
                 detail=exc.response.text,
             ) from exc
         return response
+
+
+def _parse_content_range_total(value: str) -> int | None:
+    """Total row count from a PostgREST Content-Range header ("*/42" or "0-0/42")."""
+    try:
+        return int(value.rsplit("/", 1)[1])
+    except (ValueError, IndexError):
+        return None
 
 
 def _mask_key(value: str) -> str:

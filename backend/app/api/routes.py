@@ -1365,14 +1365,11 @@ async def widget_regenerate(
 
 @router.get("/analytics", response_model=WidgetAnalytics)
 async def analytics(user_id: str = Query(...), days: int = Query(default=30, ge=1, le=90), user: dict = Depends(get_current_user), db: DatabaseService = Depends(get_db)) -> dict:
-    rows = await db.get_widget_chats(user_id=user["workspace"])
-    # Limit analytics to the requested window, so a growing workspace does
-    # not keep recomputing over its full history on every dashboard load.
-    try:
-        cutoff = (datetime.utcnow() - timedelta(days=days)).isoformat()
-        rows = [row for row in rows if str(row.get("timestamp", "")) >= cutoff]
-    except Exception:
-        pass
+    # Issue #24: the days window is pushed into the DB query, so a
+    # growing workspace no longer fetches its full history on every
+    # dashboard load.
+    cutoff = (datetime.utcnow() - timedelta(days=days)).isoformat()
+    rows = await db.get_widget_chats(user_id=user["workspace"], since=cutoff)
     user_rows = [row for row in rows if row["role"] == "user"]
     bot_rows = [row for row in rows if row["role"] == "bot"]
     visitors = {row["visitor_id"] for row in rows}
@@ -1630,14 +1627,16 @@ async def widget_history_export(user_id: str = Query(...), format: str = Query(d
 
 
 @router.get("/history", response_model=list[HistoryItem])
-async def history(user_id: str = Query(...), user: dict = Depends(get_current_user), db: DatabaseService = Depends(get_db)) -> list[dict]:
-    return await db.get_history(user_id=user["workspace"])
+async def history(user_id: str = Query(...), limit: int = Query(default=100, ge=1, le=500), user: dict = Depends(get_current_user), db: DatabaseService = Depends(get_db)) -> list[dict]:
+    # Issue #24: bounded - the DB returns at most `limit` rows.
+    return await db.get_history(user_id=user["workspace"], limit=limit)
 
 
 @router.get("/documents", response_model=list[DocumentItem])
 async def documents(user_id: str = Query(...), limit: int = Query(default=100, ge=1, le=200), offset: int = Query(default=0, ge=0), user: dict = Depends(get_current_user), db: DatabaseService = Depends(get_db)) -> list[dict]:
-    all_docs = await db.get_documents(user_id=user["workspace"])
-    return all_docs[offset:offset + limit]
+    # Issue #24: pagination is pushed to the DB query instead of
+    # fetching all documents and slicing in Python.
+    return await db.get_documents(user_id=user["workspace"], limit=limit, offset=offset)
 
 
 @router.delete("/documents/{document_id}", status_code=204)
