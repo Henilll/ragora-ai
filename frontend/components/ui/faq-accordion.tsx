@@ -22,7 +22,7 @@ export function FaqAccordion({ items }: FaqAccordionProps) {
       {items.map(([question, answer], index) => {
         const isOpen = open === index;
         return (
-          <div key={question} className="rounded-xl border border-white/10 bg-[#12151A]">
+          <div key={question} className="rounded-xl border border-[#E1E7F0] bg-white">
             <button
               type="button"
               onClick={() => setOpen(isOpen ? -1 : index)}
@@ -46,7 +46,7 @@ export function FaqAccordion({ items }: FaqAccordionProps) {
                   transition={{ duration: 0.25, ease: "easeInOut" }}
                   className="overflow-hidden"
                 >
-                  <p className="px-5 pb-5 text-sm leading-6 text-[#B0ABA0]">{answer}</p>
+                  <p className="px-5 pb-5 text-sm leading-6 text-[#5B6472]">{answer}</p>
                 </motion.div>
               )}
             </AnimatePresence>

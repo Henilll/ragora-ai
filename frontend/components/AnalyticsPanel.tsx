@@ -8,12 +8,12 @@ type Props = {
 };
 
 const METRIC_CONFIG = [
-  { key: "total_messages", label: "Total Messages", icon: MessageSquare, color: "#FF6B2C" },
+  { key: "total_messages", label: "Total Messages", icon: MessageSquare, color: "#0156F9" },
   { key: "unique_visitors", label: "Unique Visitors", icon: Users, color: "#5EC99A" },
-  { key: "user_messages", label: "User Questions", icon: BarChart3, color: "#E8490F" },
+  { key: "user_messages", label: "User Questions", icon: BarChart3, color: "#0156F9" },
   { key: "unanswered_count", label: "No-Answer Replies", icon: AlertTriangle, color: "#D97706" },
-  { key: "total_tokens", label: "Est. Tokens", icon: Zap, color: "#B0ABA0" },
-  { key: "average_latency_ms", label: "Avg Latency", icon: Clock, color: "#8A857B" },
+  { key: "total_tokens", label: "Est. Tokens", icon: Zap, color: "#5B6472" },
+  { key: "average_latency_ms", label: "Avg Latency", icon: Clock, color: "#7A8494" },
   { key: "feedback_helpful", label: "Helpful Votes", icon: MessageSquare, color: "#5EC99A" },
   { key: "feedback_not_helpful", label: "Not Helpful Votes", icon: AlertTriangle, color: "#D97706" },
 ];
@@ -209,7 +209,7 @@ export function AnalyticsPanel({ analytics }: Props) {
             Unanswered Questions
           </p>
           {analytics.unanswered_questions.length > 0 && (
-            <span className="badge" style={{ background: "rgba(251,191,36,0.1)", color: "#fbbf24", borderColor: "rgba(251,191,36,0.2)" }}>
+            <span className="badge" style={{ background: "rgba(251,191,36,0.1)", color: "#8A5E0B", borderColor: "rgba(251,191,36,0.2)" }}>
               {analytics.unanswered_questions.length} flagged
             </span>
           )}

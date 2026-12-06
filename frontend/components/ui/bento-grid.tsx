@@ -24,22 +24,22 @@ type BentoCardProps = {
 };
 
 /**
- * Bento card. On hover the border turns orange and the card lifts
- * slightly. Flat ink surface, no gradient, no glow.
+ * Bento card. On hover the border turns blue and the card lifts
+ * slightly. Flat white surface, no gradient, no glow.
  */
 export function BentoCard({ className, icon, title, text }: BentoCardProps) {
   return (
     <article
       className={cn(
-        "group rounded-xl border border-white/10 bg-[#12151A] p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E8490F]/60",
+        "group rounded-xl border border-[#E1E7F0] bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0156F9]/60",
         className
       )}
     >
-      <div className="mb-5 grid h-11 w-11 place-items-center rounded-lg bg-[#E8490F]/12 text-[#FF6B2C]">
+      <div className="mb-5 grid h-11 w-11 place-items-center rounded-lg bg-[#0156F9]/10 text-[#0156F9]">
         {icon}
       </div>
       <h3 className="text-lg font-semibold">{title}</h3>
-      <p className="mt-3 text-sm leading-6 text-[#B0ABA0]">{text}</p>
+      <p className="mt-3 text-sm leading-6 text-[#5B6472]">{text}</p>
     </article>
   );
 }

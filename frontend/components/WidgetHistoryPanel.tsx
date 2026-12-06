@@ -115,7 +115,7 @@ export function WidgetHistoryPanel({ history, onSearch, exportCsvUrl, exportJson
                         ? {
                             background: "rgba(251,191,36,0.08)",
                             border: "1px solid rgba(251,191,36,0.2)",
-                            color: "#fde68a",
+                            color: "#8A5E0B",
                             alignSelf: "flex-start",
                             maxWidth: "85%",
                           }

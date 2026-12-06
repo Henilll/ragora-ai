@@ -16,7 +16,7 @@ const DEFAULT_WIDGET = {
   allowed_domains: [] as string[],
   chat_model: "",
   theme: "dark" as const,
-  accent_color: "#E8490F",
+  accent_color: "#0156F9",
   secondary_color: "#161513",
   logo_url: "",
   icon_label: "AI",
@@ -94,9 +94,9 @@ function ColorControl({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const color = isHexColor(value) ? value : "#E8490F";
+  const color = isHexColor(value) ? value : "#0156F9";
   return (
-    <label className="flex min-h-[42px] items-center gap-2 rounded-lg border border-white/10 bg-slate-950/35 px-2">
+    <label className="flex min-h-[42px] items-center gap-2 rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-2">
       <input
         type="color"
         value={color}
@@ -112,7 +112,7 @@ function ColorControl({
           onBlur={(e) => {
             if (!isHexColor(e.target.value)) onChange(color);
           }}
-          className="w-24 bg-transparent font-mono text-xs text-slate-100 outline-none"
+          className="w-24 bg-transparent font-mono text-xs text-[#0A0A0A] outline-none"
           spellCheck={false}
         />
       </div>
@@ -137,9 +137,9 @@ function svgDataUrl(svg: string) {
 
 function Section({ icon: Icon, title, description, children }: { icon: typeof Bot; title: string; description?: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-white/10 bg-white/[0.035] p-4">
+    <div className="rounded-lg border border-[#E1E7F0] bg-white p-4">
       <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.875rem" }}>
-        <div className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-white/[0.06]">
+        <div className="grid h-8 w-8 place-items-center rounded-lg border border-[#E1E7F0] bg-[#F5F8FE]">
           <Icon size={14} style={{ color: "var(--accent-light)" }} />
         </div>
         <div>
@@ -188,33 +188,33 @@ function WidgetPreview({ form }: { form: WidgetForm }) {
   const isMobile = previewMode === "mobile";
   const chips = (form.suggested_questions || []).filter((q) => q.trim()).slice(0, 4);
   return (
-    <div className="sticky top-5 overflow-hidden rounded-xl border border-white/10 bg-[#12151A] p-4 shadow-[0_12px_32px_rgba(0,0,0,0.28)]">
+    <div className="sticky top-5 overflow-hidden rounded-xl border border-[#E1E7F0] bg-white p-4 shadow-[0_12px_32px_rgba(11,27,58,0.08)]">
       <div className="mb-4 flex items-center justify-between gap-2">
         <div>
-          <p className="text-sm font-semibold text-white">Live preview</p>
+          <p className="text-sm font-semibold text-[#0A0A0A]">Live preview</p>
           <p className="mt-1 text-xs text-slate-500">How your assistant will feel on-site</p>
         </div>
-        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${form.is_enabled ? "border border-white/10 bg-white/5 text-slate-300" : "border border-white/10 bg-white/5 text-slate-400"}`}>
+        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${form.is_enabled ? "border border-[#E1E7F0] bg-[#F5F8FE] text-[#39424F]" : "border border-[#E1E7F0] bg-[#F5F8FE] text-[#7A8494]"}`}>
           {form.is_enabled ? "Live" : "Paused"}
         </span>
       </div>
       <div className="mb-3 flex items-center gap-2">
-        <div className="flex rounded-lg border border-white/10 bg-white/5 p-1" role="group" aria-label="Preview size">
+        <div className="flex rounded-lg border border-[#E1E7F0] bg-[#F5F8FE] p-1" role="group" aria-label="Preview size">
           {(["desktop", "mobile"] as const).map((m) => (
-            <button key={m} type="button" onClick={() => setPreviewMode(m)} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${previewMode === m ? "bg-white text-slate-950" : "text-slate-400"}`}>
+            <button key={m} type="button" onClick={() => setPreviewMode(m)} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${previewMode === m ? "bg-[#0B1B3A] text-white" : "text-slate-400"}`}>
               {m === "desktop" ? "Desktop" : "Mobile"}
             </button>
           ))}
         </div>
         {demoState === "idle" || demoState === "done" ? (
-          <button type="button" onClick={playDemo} className="rounded-lg px-3 py-2 text-xs font-semibold text-white" style={{ background: "#E8490F" }}>
+          <button type="button" onClick={playDemo} className="rounded-lg px-3 py-2 text-xs font-semibold text-white" style={{ background: "#0156F9" }}>
             {demoState === "done" ? "Replay streaming demo" : "Play streaming demo"}
           </button>
         ) : (
-          <button type="button" onClick={resetDemo} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-300">Reset demo</button>
+          <button type="button" onClick={resetDemo} className="rounded-lg border border-[#E1E7F0] bg-white px-3 py-2 text-xs font-semibold text-[#0B1B3A]">Reset demo</button>
         )}
       </div>
-      <div className="relative overflow-hidden rounded-xl border border-white/10 p-4" style={{ background: siteBg, minHeight: isMobile ? 520 : 470 }}>
+      <div className="relative overflow-hidden rounded-xl border border-[#E1E7F0] p-4" style={{ background: siteBg, minHeight: isMobile ? 520 : 470 }}>
         {/* Fake host site chrome, so the preview reads as a real page, not a floating card */}
         <div className="mb-3 flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: "#D8D2C4" }} />
@@ -354,13 +354,13 @@ function BuilderChecklist({ form, widget }: { form: WidgetForm; widget: WidgetCo
   ];
   const done = items.filter((i) => i.done).length;
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.045] p-4">
+    <div className="rounded-xl border border-[#E1E7F0] bg-white p-4">
       <div className="mb-1 flex items-center justify-between">
-        <p className="text-sm font-semibold text-white">Before you publish</p>
+        <p className="text-sm font-semibold text-[#0A0A0A]">Before you publish</p>
         <span className="font-mono text-xs text-slate-400">{done} / {items.length}</span>
       </div>
-      <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-white/10">
-        <div className="h-full rounded-full transition-all" style={{ background: "#E8490F", width: `${Math.round((done / items.length) * 100)}%` }} />
+      <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-[#E7ECF4]">
+        <div className="h-full rounded-full transition-all" style={{ background: "#0156F9", width: `${Math.round((done / items.length) * 100)}%` }} />
       </div>
       <ul className="space-y-1.5">
         {items.map((item) => (
@@ -390,8 +390,8 @@ function TestGuide() {
     "Check sound: send a message (soft blip) and wait for the answer (soft chime). Tap Sound in the chat header to mute - reload and it should stay muted.",
   ];
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.045] p-4">
-      <p className="mb-2 text-sm font-semibold text-white">Test it in 2 minutes</p>
+    <div className="rounded-xl border border-[#E1E7F0] bg-white p-4">
+      <p className="mb-2 text-sm font-semibold text-[#0A0A0A]">Test it in 2 minutes</p>
       <ol className="list-decimal space-y-1.5 pl-5 text-xs leading-5 text-slate-400">
         {tests.map((t) => (
           <li key={t}>{t}</li>
@@ -577,15 +577,15 @@ export function WidgetEmbed({ userId }: Props) {
   }
 
   return (
-    <section className="rounded-xl border border-white/10 bg-[#171B21] p-4 sm:p-6">
+    <section className="rounded-xl border border-[#E1E7F0] bg-white p-4 sm:p-6">
       {/* Top bar: status and Save are always visible, never buried at the bottom. */}
-      <div className="mb-5 flex flex-col gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-5 flex flex-col gap-4 border-b border-[#E7ECF4] pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}>
-          <div style={{ width: 32, height: 32, borderRadius: 8, background: "var(--accent-dim)", border: "1px solid rgba(232,73,15,0.25)", display: "grid", placeItems: "center" }}>
+          <div style={{ width: 32, height: 32, borderRadius: 8, background: "var(--accent-dim)", border: "1px solid rgba(1,86,249,0.25)", display: "grid", placeItems: "center" }}>
             <MessageCircle size={15} style={{ color: "var(--accent-light)" }} />
           </div>
           <div>
-            <p className="text-lg font-semibold tracking-tight text-white">Chatbot Builder</p>
+            <p className="text-lg font-semibold tracking-tight text-[#0A0A0A]">Chatbot Builder</p>
             <p style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
               {form.is_enabled ? "Live on your site" : "Paused - visitors will not see it"}
               {isDirty ? " · Unsaved changes" : savedAt ? ` · Saved at ${savedAt}` : ""}
@@ -622,7 +622,7 @@ export function WidgetEmbed({ userId }: Props) {
       )}
       {savedFlash && <div className="notice-success mb-5">Saved. Every embed updates at once, no code change needed on your site.</div>}
       {/* Steps, like Chatbase / Fin / Botpress: Look, Behaviour, Publish. */}
-      <nav className="mb-5 flex gap-1 rounded-lg border border-white/10 bg-white/[0.04] p-1" aria-label="Builder steps">
+      <nav className="mb-5 flex gap-1 rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] p-1" aria-label="Builder steps">
         {([{ n: 1, label: "Look", hint: "Logo, colours, launcher" }, { n: 2, label: "Behaviour", hint: "Role, tone, fallback" }, { n: 3, label: "Publish", hint: "Checklist, embed code" }] as const).map((s) => (
           <button
             key={s.n}
@@ -630,10 +630,10 @@ export function WidgetEmbed({ userId }: Props) {
             onClick={() => goStep(s.n)}
             aria-current={step === s.n ? "step" : undefined}
             className="flex-1 rounded-md px-3 py-2 text-left"
-            style={{ background: step === s.n ? "#fff" : "transparent", color: step === s.n ? "#0C0E11" : "var(--text-secondary)" }}
+            style={{ background: step === s.n ? "#0B1B3A" : "transparent", color: step === s.n ? "#fff" : "var(--text-secondary)" }}
           >
             <span className="flex items-center gap-2">
-              <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold" style={{ background: stepDone[s.n - 1] ? "#2E9E6B" : step === s.n ? "#E8490F" : "rgba(255,255,255,0.12)", color: "#fff" }}>
+              <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold" style={{ background: stepDone[s.n - 1] ? "#2E9E6B" : step === s.n ? "#0156F9" : "rgba(11,27,58,0.10)", color: "#fff" }}>
                 {stepDone[s.n - 1] ? "✓" : s.n}
               </span>
               <span className="block text-xs font-bold">Step {s.n} - {s.label}</span>
@@ -642,13 +642,13 @@ export function WidgetEmbed({ userId }: Props) {
           </button>
         ))}
       </nav>
-      <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden>
-        <motion.div className="h-full" style={{ background: "#E8490F" }} animate={{ width: `${(step / 3) * 100}%` }} transition={{ duration: 0.35, ease: "easeOut" }} />
+      <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-[#E7ECF4]" aria-hidden>
+        <motion.div className="h-full" style={{ background: "#0156F9" }} animate={{ width: `${(step / 3) * 100}%` }} transition={{ duration: 0.35, ease: "easeOut" }} />
       </div>
       {/* Mobile: Edit / Preview switch, so the preview is not a long scroll away. */}
-      <div className="mb-5 flex gap-1 rounded-lg border border-white/10 bg-white/[0.04] p-1 xl:hidden" aria-label="Edit or preview">
+      <div className="mb-5 flex gap-1 rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] p-1 xl:hidden" aria-label="Edit or preview">
         {(["edit", "preview"] as const).map((v) => (
-          <button key={v} type="button" onClick={() => setMobileView(v)} className="flex-1 rounded-md py-2 text-xs font-semibold capitalize" style={{ background: mobileView === v ? "#fff" : "transparent", color: mobileView === v ? "#0C0E11" : "var(--text-secondary)" }}>
+          <button key={v} type="button" onClick={() => setMobileView(v)} className="flex-1 rounded-md py-2 text-xs font-semibold capitalize" style={{ background: mobileView === v ? "#0B1B3A" : "transparent", color: mobileView === v ? "#fff" : "var(--text-secondary)" }}>
             {v === "edit" ? "Edit" : "Preview"}
           </button>
         ))}
@@ -658,14 +658,14 @@ export function WidgetEmbed({ userId }: Props) {
         <AnimatePresence mode="wait">
         {step === 1 && (<motion.div key="look" initial={{ opacity: 0, x: stepDirection * 24, y: 6 }} animate={{ opacity: 1, x: 0, y: 0 }} exit={{ opacity: 0, x: stepDirection * -24 }} transition={{ duration: 0.28, ease: "easeOut" }}>
         {/* Templates */}
-        <div className="rounded-lg border border-white/10 bg-white/[0.035] p-4">
+        <div className="rounded-lg border border-[#E1E7F0] bg-white p-4">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <div className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-white/[0.06]">
+              <div className="grid h-8 w-8 place-items-center rounded-lg border border-[#E1E7F0] bg-[#F5F8FE]">
                 <Sparkles size={14} style={{ color: "var(--accent-light)" }} />
               </div>
               <div>
-                <p className="text-sm font-bold text-white">Quick-start Templates</p>
+                <p className="text-sm font-bold text-[#0A0A0A]">Quick-start Templates</p>
                 <p className="text-xs text-slate-500">Pick a role and tune details below.</p>
               </div>
             </div>
@@ -676,7 +676,7 @@ export function WidgetEmbed({ userId }: Props) {
                 key={t.name}
                 type="button"
                 onClick={() => applyTemplate(t)}
-                className="flex min-h-16 items-center gap-2 rounded-lg border px-3 py-3 text-left text-xs font-semibold transition hover:bg-white/[0.07]"
+                className="flex min-h-16 items-center gap-2 rounded-lg border px-3 py-3 text-left text-xs font-semibold transition hover:bg-[#F5F8FE]"
                 style={{ borderColor: `${t.color}30`, background: `${t.color}10`, color: t.color }}
               >
                 <span style={{ width: 6, height: 6, borderRadius: "50%", background: t.color, flexShrink: 0 }} />
@@ -694,12 +694,12 @@ export function WidgetEmbed({ userId }: Props) {
               {THEME_PRESETS.map((preset) => {
                 const active = form.theme === preset.theme && form.accent_color.toLowerCase() === preset.accent.toLowerCase() && form.secondary_color.toLowerCase() === preset.secondary.toLowerCase();
                 return (
-                  <button key={preset.name} type="button" onClick={() => setForm({ ...form, theme: preset.theme, accent_color: preset.accent, secondary_color: preset.secondary })} className="rounded-lg border p-2 text-left transition hover:-translate-y-0.5" style={{ borderColor: active ? "#E8490F" : "rgba(255,255,255,0.1)", background: "var(--surface-0)" }} aria-pressed={active}>
+                  <button key={preset.name} type="button" onClick={() => setForm({ ...form, theme: preset.theme, accent_color: preset.accent, secondary_color: preset.secondary })} className="rounded-lg border p-2 text-left transition hover:-translate-y-0.5" style={{ borderColor: active ? "#0156F9" : "#E1E7F0", background: "var(--surface-0)" }} aria-pressed={active}>
                     <span className="mb-2 flex h-8 items-center gap-1.5 rounded-md px-2" style={{ background: preset.secondary }}>
                       <span className="h-3 w-3 rounded-full" style={{ background: preset.accent }} />
                       <span className="h-2 w-8 rounded-full bg-white/70" />
                     </span>
-                    <span className="block text-xs font-semibold text-white">{preset.name}{active ? " ✓" : ""}</span>
+                    <span className="block text-xs font-semibold text-[#0A0A0A]">{preset.name}{active ? " ✓" : ""}</span>
                     <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">{preset.note}</span>
                   </button>
                 );
@@ -707,7 +707,7 @@ export function WidgetEmbed({ userId }: Props) {
             </div>
           </div>
           {/* Logo */}
-          <div className="rounded-lg border border-white/10 bg-slate-950/40 p-3">
+          <div className="rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] p-3">
             <input
               ref={logoInputRef}
               type="file"
@@ -721,7 +721,7 @@ export function WidgetEmbed({ userId }: Props) {
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                className="group relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg border border-white/10 text-sm font-bold text-white"
+                className="group relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg border border-[#E1E7F0] text-sm font-bold text-white"
                 style={{ background: form.logo_url ? "transparent" : (form.accent_color || "var(--accent)") }}
                 onClick={() => logoInputRef.current?.click()}
                 aria-label="Upload widget logo"
@@ -737,7 +737,7 @@ export function WidgetEmbed({ userId }: Props) {
                     type="button"
                     onClick={() => logoInputRef.current?.click()}
                     disabled={isLogoUploading}
-                    className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-white transition disabled:opacity-60" style={{ background: "#E8490F" }}
+                    className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-white transition disabled:opacity-60" style={{ background: "#0156F9" }}
                   >
                     {isLogoUploading ? <Loader2 size={14} className="animate-spin" /> : <UploadCloud size={14} />}
                     {isLogoUploading ? "Uploading" : "Upload logo"}
@@ -746,7 +746,7 @@ export function WidgetEmbed({ userId }: Props) {
                     <button
                       type="button"
                       onClick={() => setForm({ ...form, logo_url: "" })}
-                      className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.045] px-3 text-xs font-semibold text-slate-200 hover:bg-white/[0.08]"
+                      className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#E1E7F0] bg-white px-3 text-xs font-semibold text-[#0B1B3A] hover:bg-[#F5F8FE]"
                     >
                       <X size={13} />
                       Remove
@@ -766,7 +766,7 @@ export function WidgetEmbed({ userId }: Props) {
                       setBackendCheck(ok ? "Backend reachable." : `Backend unreachable at ${API_BASE_URL}. Check NEXT_PUBLIC_API_BASE_URL in Vercel and redeploy.`);
                       setIsCheckingBackend(false);
                     }}
-                    className="rounded-md border border-white/10 px-2 py-1 text-[11px] font-semibold text-slate-200 disabled:opacity-60"
+                    className="rounded-md border border-[#C9D4E8] px-2 py-1 text-[11px] font-semibold text-[#0B1B3A] disabled:opacity-60"
                   >
                     {isCheckingBackend ? "Checking..." : "Test connection"}
                   </button>
@@ -787,7 +787,7 @@ export function WidgetEmbed({ userId }: Props) {
                     type="button"
                     onClick={() => selectPresetLogo(preset)}
                     disabled={isLogoUploading}
-                    className="grid h-12 place-items-center rounded-lg border border-white/10 text-xs font-bold transition hover:-translate-y-0.5 disabled:opacity-50"
+                    className="grid h-12 place-items-center rounded-lg border border-[#E1E7F0] text-xs font-bold transition hover:-translate-y-0.5 disabled:opacity-50"
                     style={{ background: preset.bg, color: preset.fg }}
                     aria-label={`Use ${preset.label} logo`}
                     title={preset.label}
@@ -804,10 +804,10 @@ export function WidgetEmbed({ userId }: Props) {
           </div>
           <input className="inp" aria-label="Company website" value={form.company_site} onChange={(e) => setForm({ ...form, company_site: e.target.value })} placeholder="Company website (optional)" />
           <div>
-            <label className="text-xs font-semibold text-slate-300">Allowed domains for this widget (optional)</label>
+            <label className="text-xs font-semibold text-[#39424F]">Allowed domains for this widget (optional)</label>
             <textarea className="inp mt-2" aria-label="Allowed domains, one per line" value={(form.allowed_domains || []).join("\n")} onChange={(e) => setForm({ ...form, allowed_domains: e.target.value.split("\n") })} rows={2} placeholder={"example.com\nshop.example.com"} style={{ resize: "none" }} />
             <p className="mt-1 text-xs leading-5 text-slate-500">Leave blank to allow any site (current behaviour). When set, widget chat is rejected from other origins. Subdomains of a listed domain are allowed.</p>
-            <label className="mt-3 block text-xs font-semibold text-slate-300">Chat model (optional, blank = default)</label>
+            <label className="mt-3 block text-xs font-semibold text-[#39424F]">Chat model (optional, blank = default)</label>
             <select className="inp mt-2" aria-label="Chat model" value={form.chat_model || ""} onChange={(e) => setForm({ ...form, chat_model: e.target.value })}>
               <option value="">Default (backend setting)</option>
               <option value="openai/gpt-oss-20b">openai/gpt-oss-20b (fast)</option>
@@ -821,11 +821,11 @@ export function WidgetEmbed({ userId }: Props) {
           <textarea className="inp" aria-label="Welcome message" value={form.welcome_message} onChange={(e) => setForm({ ...form, welcome_message: e.target.value })} rows={2} placeholder="Welcome message" style={{ resize: "none" }} />
           <div>
             <div className="mb-1 flex items-center justify-between gap-2">
-              <label className="text-xs font-semibold text-slate-300">Suggested questions</label>
+              <label className="text-xs font-semibold text-[#39424F]">Suggested questions</label>
               <button
                 type="button"
                 onClick={() => setForm({ ...form, suggested_questions: ["What services do you offer?", "How do I get started?", "How can I contact support?"] })}
-                className="text-xs font-semibold text-[#FF6B2C] hover:text-white"
+                className="text-xs font-semibold text-[#0156F9] hover:text-[#0143C4]"
               >
                 Use examples
               </button>
@@ -842,7 +842,7 @@ export function WidgetEmbed({ userId }: Props) {
             <p className="mt-1 text-xs text-slate-500">
               These show as chips under the welcome message on the visitor&apos;s site. Leave blank to use Ragora&apos;s generic chips. Only the first 4 lines are saved.
               {(form.suggested_questions || []).filter((q) => q.trim()).length > 4 && (
-                <span className="text-amber-300"> Only the first 4 will show.</span>
+                <span className="text-[#8A5E0B]"> Only the first 4 will show.</span>
               )}
             </p>
           </div>
@@ -867,10 +867,10 @@ export function WidgetEmbed({ userId }: Props) {
             </select>
             <input className="inp" type="number" min={6} max={28} value={form.border_radius} onChange={(e) => setForm({ ...form, border_radius: Number(e.target.value) })} placeholder="Border radius" />
           </div>
-          <div className="grid gap-3 rounded-lg border border-white/10 bg-slate-950/35 p-3 md:grid-cols-2">
+          <div className="grid gap-3 rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] p-3 md:grid-cols-2">
             <label className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-300">Circle size</span>
+                <span className="font-semibold text-[#39424F]">Circle size</span>
                 <span className="font-mono text-slate-500">{form.launcher_circle_size}px</span>
               </div>
               <input
@@ -884,7 +884,7 @@ export function WidgetEmbed({ userId }: Props) {
             </label>
             <label className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-300">Pill height</span>
+                <span className="font-semibold text-[#39424F]">Pill height</span>
                 <span className="font-mono text-slate-500">{form.launcher_pill_size}px</span>
               </div>
               <input
@@ -936,7 +936,7 @@ export function WidgetEmbed({ userId }: Props) {
           <TestGuide />
         {/* Embed code */}
         {widget?.embed_script && (
-          <div className="rounded-lg border border-white/10 bg-white/[0.035] p-4">
+          <div className="rounded-lg border border-[#E1E7F0] bg-white p-4">
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.75rem" }}>
               <p style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--text-primary)" }}>Embed Code</p>
               <button
@@ -954,12 +954,12 @@ export function WidgetEmbed({ userId }: Props) {
                 overflowX: "auto",
                 padding: "0.875rem",
                 borderRadius: 8,
-                background: "var(--surface-0)",
-                border: "1px solid var(--border-subtle)",
+                background: "#0B1B3A",
+                border: "1px solid #0B1B3A",
                 fontSize: "0.6875rem",
-                color: "var(--text-secondary)",
+                color: "#D7E3FF",
                 lineHeight: 1.6,
-                fontFamily: "'DM Mono', monospace",
+                fontFamily: "'IBM Plex Mono', monospace",
               }}
             >
               <code>{widget.embed_script}</code>
@@ -967,14 +967,14 @@ export function WidgetEmbed({ userId }: Props) {
           </div>
         )}
           {!widget?.embed_script && (
-            <div className="rounded-lg border border-white/10 bg-white/[0.035] p-4">
-              <p className="text-sm font-semibold text-white">Embed code appears after the first save</p>
+            <div className="rounded-lg border border-[#E1E7F0] bg-white p-4">
+              <p className="text-sm font-semibold text-[#0A0A0A]">Embed code appears after the first save</p>
               <p className="mt-1 text-xs leading-5 text-slate-400">Save from the top bar, then come back to Step 3. Paste the script once, just before &lt;/body&gt;, on every page where the widget should appear.</p>
             </div>
           )}
         </motion.div>)}
         </AnimatePresence>
-        <div className="mt-2 flex items-center justify-between gap-2 border-t border-white/10 pt-4">
+        <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#E7ECF4] pt-4">
           <button type="button" onClick={() => step > 1 && goStep((step - 1) as 1 | 2 | 3)} disabled={step === 1} className="btn-ghost h-10 px-4 font-semibold disabled:opacity-40">
             ← Back
           </button>
