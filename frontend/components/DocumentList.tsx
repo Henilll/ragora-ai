@@ -91,6 +91,14 @@ export function DocumentList({ documents, onDelete, onRetry }: Props) {
                     {document.last_error}
                   </p>
                 ) : null}
+                {document.status === "ready" && (document.total_pages ?? 0) > 0 && (document.extracted_pages ?? 0) < (document.total_pages ?? 0) ? (
+                  <p
+                    style={{ fontSize: "0.6875rem", color: "#fcd34d", marginTop: "0.25rem" }}
+                    title="Some pages had no extractable text - they were probably scanned images. OCR is not supported yet."
+                  >
+                    Only {document.extracted_pages} of {document.total_pages} pages had extractable text
+                  </p>
+                ) : null}
               </div>
               {(document.status === "processing" || document.status === "failed") && onRetry && (
                 <button

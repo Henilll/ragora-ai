@@ -241,6 +241,10 @@ class DocumentItem(BaseModel):
     created_at: datetime
     # Issue #18: why a document failed, shown in the dashboard.
     last_error: str = ""
+    # Issue #21: extraction coverage - pages with text / total pages.
+    # 0/0 means unknown (non-PDF, or uploaded before coverage support).
+    extracted_pages: int = 0
+    total_pages: int = 0
 
 
 class UploadResponse(BaseModel):
@@ -248,6 +252,9 @@ class UploadResponse(BaseModel):
     file_name: str
     chunk_count: int
     status: str = "processing"
+    # Issue #21: extraction coverage for the uploaded file.
+    extracted_pages: int = 0
+    total_pages: int = 0
 
 
 def _clean_allowed_domains(value: object) -> list[str]:
