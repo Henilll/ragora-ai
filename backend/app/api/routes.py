@@ -71,7 +71,7 @@ from app.services.embeddings import EmbeddingService
 from app.services.errors import ExternalServiceError
 from app.services.rate_limit import check_rate_limit, rate_limit_ip
 from app.services.llm import LLMService, RagAnswerInput
-from app.services.pdf import extract_docx_text, extract_pdf_text, extract_pdf_text_and_page_count, extract_text_file
+from app.services.pdf import PdfTooManyPagesError, extract_docx_text, extract_pdf_text, extract_pdf_text_and_page_count, extract_text_file
 
 router = APIRouter()
 logger = logging.getLogger("ragora")
@@ -880,6 +880,26 @@ async def _process_upload_chunks(
             pass
 
 
+async def _read_upload_capped(file: UploadFile, max_bytes: int, chunk_size: int = 1_048_576) -> bytes:
+    """Read an upload in chunks, rejecting as soon as the cap is crossed.
+
+    Issue #23: the old code did `await file.read()` and checked the size
+    afterwards, so an oversized upload was fully loaded into memory
+    first. A 500 MB file is now rejected after ~21 MB read.
+    """
+    parts: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await file.read(chunk_size)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(status_code=413, detail=f"File must be {max_bytes // 1_000_000} MB or smaller.")
+        parts.append(chunk)
+    return b"".join(parts)
+
+
 @router.post("/upload", response_model=UploadResponse)
 async def upload_pdf(
     request: Request,
@@ -903,9 +923,9 @@ async def upload_pdf(
     workspace = user["workspace"]
     document_id = ""
     try:
-        file_bytes = await file.read()
-        if len(file_bytes) > settings.max_pdf_bytes:
-            raise HTTPException(status_code=413, detail=f"File must be {settings.max_pdf_bytes // 1_000_000} MB or smaller.")
+        # Issue #23: bounded read - an oversized file is rejected before
+        # it is fully loaded into memory.
+        file_bytes = await _read_upload_capped(file, settings.max_pdf_bytes)
         file_hash = hashlib.sha256(file_bytes).hexdigest()
         existing = await db.get_document_by_hash(user_id=workspace, file_hash=file_hash)
         if existing and existing.get("status") == "ready":
@@ -921,9 +941,15 @@ async def upload_pdf(
         extracted_pages = 0
         total_pages = 0
         if is_pdf:
-            text, total_pages, extracted_pages = extract_pdf_text_and_page_count(file_bytes)
-            if total_pages > settings.max_pdf_pages:
-                raise HTTPException(status_code=413, detail=f"PDF must be {settings.max_pdf_pages} pages or fewer.")
+            # Issue #23: pypdf parsing runs in a threadpool so a large
+            # PDF does not block the event loop for other requests, and
+            # the page cap is checked before any page is parsed.
+            try:
+                text, total_pages, extracted_pages = await run_in_threadpool(
+                    extract_pdf_text_and_page_count, file_bytes, settings.max_pdf_pages
+                )
+            except PdfTooManyPagesError as exc:
+                raise HTTPException(status_code=413, detail=str(exc)) from exc
         elif is_docx:
             text = extract_docx_text(file_bytes)
         else:
