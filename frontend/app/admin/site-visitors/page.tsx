@@ -78,6 +78,7 @@ export default function AdminSiteVisitorsPage() {
   const [tooltip, setTooltip] = useState<MapTooltip>(null);
   const mapRef = useRef<HTMLDivElement | null>(null);
   const session = typeof window !== "undefined" ? getSession() : null;
+  const isAdmin = Boolean(session?.user.is_admin);
 
   const regionNames = useMemo(
     () => new Intl.DisplayNames(["en"], { type: "region" }),
@@ -129,14 +130,17 @@ export default function AdminSiteVisitorsPage() {
   const last30 = data?.daily.slice(-30) ?? [];
   const topCountry = data?.by_country[0];
 
-  const railItems: RailItem[] = [
-    { key: "dashboard", label: "Dashboard", icon: Home, href: "/dashboard" },
-    { key: "site-visitors", label: "Site visitors", icon: Globe, href: "/admin/site-visitors" },
-    { key: "admin", label: "Admin", icon: ShieldCheck, href: "/admin" },
-  ];
+  // Non-admins never see an admin path: only the Dashboard rail item renders.
+  const railItems: RailItem[] = isAdmin
+    ? [
+        { key: "dashboard", label: "Dashboard", icon: Home, href: "/dashboard" },
+        { key: "site-visitors", label: "Site visitors", icon: Globe, href: "/admin/site-visitors" },
+        { key: "admin", label: "Admin", icon: ShieldCheck, href: "/admin" },
+      ]
+    : [{ key: "dashboard", label: "Dashboard", icon: Home, href: "/dashboard" }];
 
   return (
-    <AppShell active="site-visitors" items={railItems}>
+    <AppShell active="site-visitors" items={railItems} isAdmin={isAdmin}>
     <main className="min-h-screen px-4 py-6 sm:px-6">
       <div className="relative mx-auto max-w-7xl">
         <header className="card mb-6 flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center">
@@ -159,10 +163,12 @@ export default function AdminSiteVisitorsPage() {
               <RefreshCw size={15} />
               Refresh
             </button>
-            <Link href="/admin" className="btn-accent inline-flex h-10 items-center gap-2 px-4">
-              <ArrowLeft size={15} />
-              Admin
-            </Link>
+            {isAdmin && (
+              <Link href="/admin" className="btn-accent inline-flex h-10 items-center gap-2 px-4">
+                <ArrowLeft size={15} />
+                Admin
+              </Link>
+            )}
           </div>
         </header>
 

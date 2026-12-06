@@ -93,6 +93,7 @@ export default function AdminPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const session = typeof window !== "undefined" ? getSession() : null;
+  const isAdmin = Boolean(session?.user.is_admin);
 
   const regionNames = useMemo(
     () => new Intl.DisplayNames(["en"], { type: "region" }),
@@ -175,14 +176,17 @@ export default function AdminPage() {
   const recentVisitors = visitors?.recent_visitors ?? [];
   const visibleVisitors = showAllVisitors ? recentVisitors : recentVisitors.slice(0, 5);
 
-  const railItems: RailItem[] = [
-    { key: "dashboard", label: "Dashboard", icon: Home, href: "/dashboard" },
-    { key: "site-visitors", label: "Site visitors", icon: Globe, href: "/admin/site-visitors" },
-    { key: "admin", label: "Admin", icon: ShieldCheck, href: "/admin" },
-  ];
+  // Non-admins never see an admin path: only the Dashboard rail item renders.
+  const railItems: RailItem[] = isAdmin
+    ? [
+        { key: "dashboard", label: "Dashboard", icon: Home, href: "/dashboard" },
+        { key: "site-visitors", label: "Site visitors", icon: Globe, href: "/admin/site-visitors" },
+        { key: "admin", label: "Admin", icon: ShieldCheck, href: "/admin" },
+      ]
+    : [{ key: "dashboard", label: "Dashboard", icon: Home, href: "/dashboard" }];
 
   return (
-    <AppShell active="admin" items={railItems}>
+    <AppShell active="admin" items={railItems} isAdmin={isAdmin}>
     <main className="min-h-screen px-4 py-6 sm:px-6">
       <div className="relative mx-auto max-w-7xl">
         <header className="card mb-6 flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center">
@@ -249,10 +253,12 @@ export default function AdminPage() {
                     </p>
                   </div>
                 </div>
-                <Link href="/admin/site-visitors" className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-[#C9D4E8] bg-white px-3 text-xs font-semibold text-[#0B1B3A] hover:bg-[#F5F8FE]">
-                  <MapPin size={14} />
-                  Site visitors - map &amp; daily
-                </Link>
+                {isAdmin && (
+                  <Link href="/admin/site-visitors" className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-[#C9D4E8] bg-white px-3 text-xs font-semibold text-[#0B1B3A] hover:bg-[#F5F8FE]">
+                    <MapPin size={14} />
+                    Site visitors - map &amp; daily
+                  </Link>
+                )}
               </div>
 
               <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

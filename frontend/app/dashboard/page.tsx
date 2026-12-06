@@ -191,6 +191,7 @@ export default function DashboardPage() {
       active={railActive}
       items={railItems}
       fillHeight
+      isAdmin={isAdmin}
       mobileActions={
         <>
           {isAdmin && (
@@ -353,7 +354,7 @@ export default function DashboardPage() {
             {activeView === "builder" && (
               <motion.div key="builder" {...viewMotion} transition={{ duration: 0.28, ease: "easeOut" }} className="p-4 sm:p-6">
                 <div className="card mb-5 p-5">
-                  <p className="rag3-eyebrow">Step 1 - Look · Step 2 - Behaviour · Step 3 - Publish</p>
+                  <p className="rag3-eyebrow">General · Appearance · Position · Greetings · Publish</p>
                   <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#0A0A0A]">Design a customer-facing assistant</h2>
                   <p className="mt-2 max-w-2xl text-sm leading-6 text-[#5B6472]">
                     Tune brand, tone, instructions and install script in one place. The preview on
