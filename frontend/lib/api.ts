@@ -337,6 +337,31 @@ export function widgetHistoryExportUrl(userId: string, format: "csv" | "json" = 
   return `${API_BASE_URL}/widget-history/export?user_id=${encodeURIComponent(userId)}&format=${format}`;
 }
 
+export type LeadItem = {
+  name: string;
+  email: string;
+  message: string;
+  widget_id: string;
+  visitor_id: string;
+  timestamp: string;
+};
+
+export type LeadList = {
+  leads: LeadItem[];
+};
+
+export function getLeads(userId: string, opts?: { q?: string; limit?: number; offset?: number }) {
+  const params = new URLSearchParams({ user_id: userId });
+  if (opts?.q) params.set("q", opts.q);
+  if (opts?.limit) params.set("limit", String(opts.limit));
+  if (opts?.offset) params.set("offset", String(opts.offset));
+  return jsonRequest<LeadList>(`/leads?${params.toString()}`);
+}
+
+export function leadsExportUrl(userId: string) {
+  return `${API_BASE_URL}/leads/export?user_id=${encodeURIComponent(userId)}`;
+}
+
 export async function uploadPdf(userId: string, file: File) {
   const token = getAccessToken();
   const body = new FormData();

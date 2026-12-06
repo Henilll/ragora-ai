@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   Star,
   UploadCloud,
+  UserPlus,
 } from "lucide-react";
 import { AnalyticsPanel } from "@/components/AnalyticsPanel";
 import { AppShell, type RailItem } from "@/components/AppShell";
@@ -94,6 +95,7 @@ export default function DashboardPage() {
     { key: "analytics", label: "Analytics", icon: BarChart3, onClick: () => scrollToSection("analytics") },
     { key: "sessions", label: "Live sessions", icon: Inbox, onClick: () => scrollToSection("live-sessions") },
     { key: "reviews", label: "Reviews", icon: Star, href: "/dashboard/reviews" },
+    { key: "leads", label: "Leads", icon: UserPlus, href: "/dashboard/leads" },
     ...(isAdmin ? [{ key: "site-visitors", label: "Site visitors", icon: Globe, href: "/admin/site-visitors" } as RailItem] : []),
     ...(isAdmin ? [{ key: "admin", label: "Admin", icon: ShieldCheck, href: "/admin" } as RailItem] : []),
   ];

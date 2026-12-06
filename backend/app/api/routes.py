@@ -36,7 +36,10 @@ from app.models.schemas import (
     ForgotPasswordRequest,
     GoogleAuthRequest,
     HistoryItem,
+    LeadItem,
+    LeadList,
     LoginRequest,
+    QuickReply,
     RefreshRequest,
     ResetPasswordRequest,
     SignupRequest,
@@ -46,6 +49,7 @@ from app.models.schemas import (
     VerifyEmailRequest,
     WidgetChatRequest,
     WidgetFeedbackRequest,
+    WidgetLeadRequest,
     WidgetVisitRequest,
     RegenerateRequest,
     WidgetConfig,
@@ -334,6 +338,54 @@ def _has_answer(answer: str, fallback_message: str = "I don't know.") -> bool:
     normalized = _normalize_message(answer).strip(".!")
     fallback = _normalize_message(fallback_message).strip(".!")
     return normalized not in {"i don't know", "i do not know"} and normalized != fallback
+
+
+# Quick replies: the tappable buttons under a bot answer. Deterministic
+# and answer-aware, not LLM-generated, so they never cost a second model
+# call and never invent an option the bot cannot handle. Every reply is
+# either a real follow-up question the bot can answer from the documents
+# ("send") or a handoff to a person through the lead card ("lead").
+LEAD_INTENT_RE = re.compile(
+    r"price|pricing|cost|quote|demo|contact|sales|hire|collaborat|work with",
+    re.IGNORECASE,
+)
+
+
+def _quick_replies(question: str, answer: str, fallback_message: str = "I don't know.") -> list[QuickReply]:
+    """Next steps after one answer, at most 3.
+
+    No answer (the fallback fired): hand off to a person, or let the
+    visitor ask what the bot can actually help with. Lead intent that
+    was answered: the next steps are a demo or a person. Anything else
+    that was answered: the two follow-ups the bot can answer from the
+    retrieved context.
+    """
+    if not _has_answer(answer, fallback_message):
+        return [
+            QuickReply(label="Talk to a person", message="I'd like to talk to a person", action="lead"),
+            QuickReply(label="What can you help with?", message="What can you help with?", action="send"),
+        ]
+    if LEAD_INTENT_RE.search(question or ""):
+        return [
+            QuickReply(label="Book a demo", message="I'd like to book a demo", action="lead"),
+            QuickReply(label="Talk to a person", message="I'd like to talk to a person", action="lead"),
+        ]
+    return [
+        QuickReply(label="Explain this in simpler terms", message="Explain this in simpler terms", action="send"),
+        QuickReply(label="What are the next steps?", message="What are the next steps?", action="send"),
+    ]
+
+
+def _quick_replies_event(replies: list[QuickReply]) -> str:
+    """One SSE event carrying the replies, yielded after the answer text.
+
+    Both parsers (the widget and the dashboard playground) ignore an
+    event they do not know: the playground only turns JSON strings into
+    tokens and the widget dispatches on the event name, so an unknown
+    event can never leak into the visible answer.
+    """
+    payload = [reply.model_dump() for reply in replies]
+    return f"event: quick_replies\ndata: {json.dumps(payload)}\n\n"
 
 
 def _widget_fallback_message(widget: dict) -> str:
@@ -1064,7 +1116,7 @@ async def chat(
 
     answer = await llm.answer_rag(payload)
     await db.insert_chat(user_id=workspace, message=answer, role="bot")
-    return ChatResponse(answer=answer, sources=sources)
+    return ChatResponse(answer=answer, sources=sources, quick_replies=_quick_replies(request.message, answer))
 
 
 @router.post("/widgets", response_model=WidgetConfig)
@@ -1298,7 +1350,7 @@ async def widget_chat(
         latency_ms=int((time.perf_counter() - started_at) * 1000),
         had_answer=_has_answer(answer, _widget_fallback_message(widget)),
     )
-    return ChatResponse(answer=answer, sources=sources)
+    return ChatResponse(answer=answer, sources=sources, quick_replies=_quick_replies(payload.message, answer, _widget_fallback_message(widget)))
 
 
 @router.post("/widgets/{widget_id}/feedback", response_model=StatusResponse)
@@ -1323,6 +1375,72 @@ async def widget_feedback(
         logger.warning("widget feedback failed ref=%s: %s %s", ref, exc.service, exc.detail)
         raise HTTPException(status_code=502, detail=_generic_error(ref)) from exc
     return StatusResponse(ok=True, message="Feedback saved.")
+
+
+# Leads are stored as ordinary widget chat rows ("Lead from website - ..."),
+# so they stay visible in Widget History too. The parser below turns those
+# rows back into structured leads for the Leads inbox. New leads arrive via
+# POST /widgets/{id}/leads, a fast dedicated path: no LLM call, no streaming
+# state, so a lead can never be silently dropped while the bot is answering.
+LEAD_MESSAGE_RE = re.compile(
+    r"^Lead from website - Name: (.+?), Email: ([^,\s]+), Message: (.*)$", re.DOTALL
+)
+
+
+def _lead_message_text(name: str, email: str, message: str) -> str:
+    return f"Lead from website - Name: {name}, Email: {email}, Message: {message or 'General enquiry'}"
+
+
+def _parse_lead_message(row: dict) -> dict | None:
+    match = LEAD_MESSAGE_RE.match(str(row.get("message", "")))
+    if not match:
+        return None
+    name, email, message = (part.strip() for part in match.groups())
+    if not name or "@" not in email:
+        return None
+    return {
+        "name": name,
+        "email": email,
+        "message": message,
+        "widget_id": row.get("widget_id", ""),
+        "visitor_id": row.get("visitor_id", ""),
+        "timestamp": row.get("timestamp", ""),
+    }
+
+
+@router.post("/widgets/{widget_id}/leads", response_model=StatusResponse)
+async def widget_lead(
+    widget_id: str,
+    payload: WidgetLeadRequest,
+    http_request: Request,
+    db: DatabaseService = Depends(get_db),
+) -> StatusResponse:
+    widget = await db.get_widget_any(widget_id=widget_id)
+    if not widget or not widget.get("is_enabled", True):
+        raise HTTPException(status_code=404, detail="Widget not found.")
+    if not _allowed_origin(widget, http_request):
+        raise HTTPException(status_code=403, detail="This widget is not enabled for this site.")
+    if "@" not in payload.email:
+        raise HTTPException(status_code=400, detail="A valid email is required.")
+    rate_limit_ip(http_request, "widget-leads", limit=30, window_seconds=60)
+    check_rate_limit(http_request, "widget-leads-visitor", f"{widget_id}:{payload.visitor_id}", limit=10, window_seconds=60)
+    geo = _visitor_geo(http_request)
+    try:
+        await db.insert_widget_chat(
+            widget_id,
+            widget["user_id"],
+            payload.visitor_id,
+            _lead_message_text(payload.name.strip(), payload.email.strip(), payload.message.strip()),
+            "user",
+            token_count=0,
+            country_code=geo["country_code"],
+            city=geo["city"],
+        )
+    except ExternalServiceError as exc:
+        ref = _new_reference()
+        logger.warning("widget lead failed ref=%s: %s %s", ref, exc.service, exc.detail)
+        raise HTTPException(status_code=502, detail=_generic_error(ref)) from exc
+    return StatusResponse(ok=True, message="Lead saved.")
 
 
 @router.post("/widgets/{widget_id}/regenerate", response_model=ChatResponse)
@@ -1361,7 +1479,7 @@ async def widget_regenerate(
         latency_ms=int((time.perf_counter() - started_at) * 1000),
         had_answer=_has_answer(answer, _widget_fallback_message(widget)),
     )
-    return ChatResponse(answer=answer, sources=sources)
+    return ChatResponse(answer=answer, sources=sources, quick_replies=_quick_replies(payload.question, answer, _widget_fallback_message(widget)))
 
 
 @router.get("/analytics", response_model=WidgetAnalytics)
@@ -1457,6 +1575,58 @@ async def widget_history(user_id: str = Query(...), q: str = Query(default=""), 
     for conversation in conversations:
         conversation["messages"] = list(reversed(conversation["messages"][-30:]))
     return {"conversations": conversations}
+
+
+@router.get("/leads", response_model=LeadList)
+async def leads(
+    user_id: str = Query(...),
+    q: str = Query(default=""),
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    user: dict = Depends(get_current_user),
+    db: DatabaseService = Depends(get_db),
+) -> dict:
+    # Leads are the "Lead from website - ..." chat rows, parsed back into
+    # structured items. This covers every lead ever captured, including ones
+    # sent through the old chat-message path before the dedicated endpoint.
+    rows = sorted(await db.get_widget_chats(user_id=user["workspace"], limit=800), key=lambda row: row.get("timestamp", ""), reverse=True)
+    seen: set[tuple[str, str, str]] = set()
+    parsed: list[dict] = []
+    for row in rows:
+        lead = _parse_lead_message(row)
+        if not lead:
+            continue
+        key = (lead["visitor_id"], lead["email"], lead["message"])
+        if key in seen:
+            continue
+        seen.add(key)
+        parsed.append(lead)
+    if q:
+        needle = q.strip().lower()
+        parsed = [lead for lead in parsed if needle in lead["name"].lower() or needle in lead["email"].lower() or needle in lead["message"].lower() or needle in lead["visitor_id"].lower()]
+    return {"leads": parsed[offset:offset + limit]}
+
+
+@router.get("/leads/export")
+async def leads_export(user_id: str = Query(...), user: dict = Depends(get_current_user), db: DatabaseService = Depends(get_db)):
+    rows = sorted(await db.get_widget_chats(user_id=user["workspace"], limit=800), key=lambda row: row.get("timestamp", ""))
+    import csv
+    import io
+
+    output = io.StringIO()
+    writer = csv.DictWriter(output, fieldnames=["timestamp", "name", "email", "message", "widget_id", "visitor_id"])
+    writer.writeheader()
+    seen: set[tuple[str, str, str]] = set()
+    for row in rows:
+        lead = _parse_lead_message(row)
+        if not lead:
+            continue
+        key = (lead["visitor_id"], lead["email"], lead["message"])
+        if key in seen:
+            continue
+        seen.add(key)
+        writer.writerow({field: lead.get(field, "") for field in writer.fieldnames})
+    return StreamingResponse(iter([output.getvalue()]), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=leads.csv"})
 
 
 async def _retrieve_context(
@@ -1577,6 +1747,9 @@ async def _stream_widget_answer(
         latency_ms=int((time.perf_counter() - started_at) * 1000),
         had_answer=_has_answer(answer, _widget_fallback_message(widget)),
     )
+    replies = _quick_replies(question, answer, _widget_fallback_message(widget))
+    if replies:
+        yield _quick_replies_event(replies)
     yield "event: done\ndata: [DONE]\n\n"
 
 
@@ -1604,7 +1777,11 @@ async def _stream_and_save_answer(
         await db.insert_chat(user_id=user_id, message=incomplete, role="bot")
         yield f"event: error\ndata: {json.dumps(_generic_error(ref))}\n\n"
         return
-    await db.insert_chat(user_id=user_id, message="".join(answer_parts).strip(), role="bot")
+    answer = "".join(answer_parts).strip()
+    await db.insert_chat(user_id=user_id, message=answer, role="bot")
+    replies = _quick_replies(payload.question, answer)
+    if replies:
+        yield _quick_replies_event(replies)
     yield "event: done\ndata: [DONE]\n\n"
 
 

@@ -72,7 +72,8 @@
  *   <script src=".../widget.js" data-key="w_..." data-theme="light" data-shortcut="true" defer></script>
  *   GET  /widgets/{id}/config
  *   POST /widgets/{id}/chat  { message, visitor_id, stream: true }
- *   SSE events from the backend: sources (array), token (JSON string), done ([DONE]), error
+ *   SSE events from the backend: sources (array), token (JSON string), done ([DONE]), error,
+ *   quick_replies (array of {label, message, action}) after the answer text
  *
  * What v2 changes, and why:
  * - v1 rendered answers as plain text, so LLM markdown (bullets, code, tables)
@@ -93,9 +94,11 @@
  * Optional backend patch (not required): if the backend returns
  * suggested_questions in the config, v2 uses them as welcome chips.
  * Without the patch it falls back to three safe, generic chips.
- * Lead capture sends the lead as a normal chat message, so the site owner
- * already sees it in Widget History. A dedicated /leads endpoint is an
- * optional next step, sketched in backend-patch.md.
+ * Lead capture uses the dedicated POST /widgets/{id}/leads endpoint (no LLM
+ * call, no streaming state): the card is only marked done after the server
+ * confirms the lead, so it can never be silently dropped while the bot is
+ * answering. The lead is also stored as an ordinary "Lead from website - ..."
+ * chat row, so it stays visible in Widget History and in the Leads inbox.
  */
 (function () {
   var script = document.currentScript;
@@ -238,7 +241,6 @@
       messages: []
     };
     var DEFAULT_CHIPS = ["What documents can you answer from?", "Summarise the key points", "How do I get started?"];
-    var FOLLOWUPS = ["Explain this in simpler terms", "What are the next steps?"];
     var LEAD_RE = /hire|price|cost|pricing|quote|demo|contact|sales|collaborat|work with/i;
 
     /* ---------- styles (scoped rag2- prefix, no host-page leakage) ---------- */
@@ -657,9 +659,28 @@
       msgsEl.appendChild(chipRow(chips, function (label) { sendText(label); }));
       scrollToBottom(true);
     }
-    function showFollowups() {
-      msgsEl.appendChild(chipRow(FOLLOWUPS, function (label) { sendText(label); }));
-      scrollToBottom(true);
+    // Quick replies come from the server with each answer (the
+    // quick_replies SSE event): the next steps the bot can actually
+    // handle. "lead" replies open the lead card so a person follows up;
+    // if the card cannot show (leads off, or already sent) the message
+    // goes through as a normal chat turn instead.
+    function showQuickReplies(replies) {
+      replies = Array.isArray(replies) ? replies.slice(0, 3) : [];
+      if (!replies.length) return;
+      var row = document.createElement("div"); row.className = "rag2-chips";
+      replies.forEach(function (r) {
+        var label = String((r && r.label) || "");
+        if (!label) return;
+        var b = document.createElement("button"); b.type = "button"; b.className = "rag2-chip"; b.textContent = label;
+        b.onclick = function () {
+          var message = String((r && r.message) || label);
+          if (r && r.action === "lead" && state.config.collect_leads && !leadDone) showLeadCard(message);
+          else sendText(message);
+        };
+        row.appendChild(b);
+      });
+      if (!row.childNodes.length) return;
+      msgsEl.appendChild(row); scrollToBottom(true);
     }
     function showJumpButton() {
       var old = msgsEl.querySelector(".rag2-jump"); if (old) old.remove();
@@ -765,21 +786,43 @@
     }
     function showLeadCard(prefill) {
       if (leadDone || !state.config.collect_leads) return;
+      // One card at a time: a lead quick reply tapped while the card is
+      // already open (it auto-opens after a pricing question) just brings
+      // the open card into view instead of stacking a second one.
+      if (msgsEl.querySelector(".rag2-lead")) { scrollToBottom(true); return; }
       var card = document.createElement("div"); card.className = "rag2-lead";
-      card.innerHTML = "<h4>Want a person to follow up?</h4><p>Share your details and the site owner will see them in their chat history.</p>";
+      card.innerHTML = "<h4>Want a person to follow up?</h4><p>Share your details and the site owner will see them in their Leads inbox.</p>";
       var name = document.createElement("input"); name.placeholder = "Your name"; name.setAttribute("aria-label", "Your name");
       var email = document.createElement("input"); email.placeholder = "Your email"; email.type = "email"; email.setAttribute("aria-label", "Your email");
       var note = document.createElement("textarea"); note.rows = 2; note.placeholder = "What do you need?"; note.value = prefill || "";
+      var err = document.createElement("p"); err.style.cssText = "color:#B3261E;font-size:12px;margin:0 0 8px;display:none"; err.textContent = "Could not send. Check your connection and try again.";
       var send = document.createElement("button"); send.type = "button"; send.textContent = "Send details";
       var skip = document.createElement("button"); skip.type = "button"; skip.className = "ghost"; skip.textContent = "Not now";
       send.onclick = function () {
         if (!name.value.trim() || email.value.indexOf("@") < 0) { name.style.borderColor = "#f59e0b"; email.style.borderColor = "#f59e0b"; return; }
-        try { localStorage.setItem(leadKey, "1"); } catch (e) {}
-        leadDone = true; card.remove();
-        sendText("Lead from website - Name: " + name.value.trim() + ", Email: " + email.value.trim() + ", Message: " + (note.value.trim() || prefill || "General enquiry"));
+        err.style.display = "none";
+        send.disabled = true; send.textContent = "Sending...";
+        // Dedicated lead endpoint, not the chat stream: the lead is only
+        // marked done after the server confirms it, so it can never be
+        // silently dropped while the bot is answering.
+        fetch(apiBase + "/widgets/" + encodeURIComponent(widgetId) + "/leads", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ visitor_id: visitorId, name: name.value.trim(), email: email.value.trim(), message: note.value.trim() || prefill || "General enquiry" })
+        }).then(function (response) {
+          if (!response.ok) throw new Error("Lead request failed (" + response.status + ").");
+          try { localStorage.setItem(leadKey, "1"); } catch (e) {}
+          leadDone = true; card.remove();
+          var thanks = { role: "bot", text: "Thanks - your details are with the site owner. They will follow up soon.", sources: [], ts: timeNow(), day: todayISO() };
+          state.messages.push(thanks); saveMessages();
+          addMessage(thanks, { forceScroll: true, noActions: true });
+        }).catch(function () {
+          err.style.display = "block";
+          send.disabled = false; send.textContent = "Send details";
+        });
       };
       skip.onclick = function () { card.remove(); };
-      card.appendChild(name); card.appendChild(email); card.appendChild(note); card.appendChild(send); card.appendChild(skip);
+      card.appendChild(name); card.appendChild(email); card.appendChild(note); card.appendChild(err); card.appendChild(send); card.appendChild(skip);
       msgsEl.appendChild(card); scrollToBottom(true);
     }
 
@@ -850,6 +893,7 @@
           return response.json().then(function (data) {
             botMsg.text = data.answer || "";
             botMsg.sources = data.sources || [];
+            botMsg.quickReplies = data.quick_replies || [];
             state.messages.push(botMsg); saveMessages();
             renderMessageNode(botNode, botMsg);
             finish(true);
@@ -875,6 +919,10 @@
             try { botMsg.sources = JSON.parse(data) || []; } catch (e) {}
             setStatus("Generating answer...");
             ensureSources();
+            return;
+          }
+          if (eventName === "quick_replies") {
+            try { botMsg.quickReplies = JSON.parse(data) || []; } catch (e) {}
             return;
           }
           if (eventName === "error") { streamError = data.replace(/^"|"$/g, ""); return; }
@@ -934,7 +982,7 @@
         if (botMsg.text) {
           if (!stopped) playSound("receive");
           markLastUserRead();
-          showFollowups();
+          showQuickReplies(botMsg.quickReplies);
           if (LEAD_RE.test(text)) showLeadCard(text);
         }
       }

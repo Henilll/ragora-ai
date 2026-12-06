@@ -218,9 +218,25 @@ class WidgetChatRequest(BaseModel):
     stream: bool = False
 
 
+class QuickReply(BaseModel):
+    """One tappable reply under a bot answer.
+
+    `label` is what the button shows, `message` is what is sent when the
+    visitor taps it (defaults to the label on the client), and `action`
+    says what tapping does: "send" posts the message as a normal chat
+    turn, "lead" opens the lead card with the message as the prefill so
+    a person can follow up.
+    """
+
+    label: str = Field(min_length=1, max_length=80)
+    message: str = Field(min_length=1, max_length=500)
+    action: Literal["send", "lead"] = "send"
+
+
 class ChatResponse(BaseModel):
     answer: str
     sources: list[str]
+    quick_replies: list[QuickReply] = []
 
 
 class HistoryItem(BaseModel):
@@ -377,6 +393,26 @@ class WidgetAnalytics(BaseModel):
 
 class WidgetHistory(BaseModel):
     conversations: list[dict]
+
+
+class WidgetLeadRequest(BaseModel):
+    visitor_id: str = Field(min_length=1, max_length=128)
+    name: str = Field(min_length=1, max_length=120)
+    email: str = Field(min_length=1, max_length=200)
+    message: str = Field(default="", max_length=1000)
+
+
+class LeadItem(BaseModel):
+    name: str
+    email: str
+    message: str
+    widget_id: str
+    visitor_id: str
+    timestamp: str
+
+
+class LeadList(BaseModel):
+    leads: list[LeadItem]
 
 
 class WidgetFeedbackRequest(BaseModel):

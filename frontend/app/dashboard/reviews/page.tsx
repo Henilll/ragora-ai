@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Home, Loader2, MessageSquare, RefreshCw, ShieldCheck, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Home, Loader2, MessageSquare, RefreshCw, ShieldCheck, ThumbsDown, ThumbsUp, UserPlus } from "lucide-react";
 import { getFeedback, type FeedbackItem } from "@/lib/api";
 import { getSession } from "@/lib/auth";
 import { RagoraMark } from "@/components/RagoraLogo";
@@ -67,6 +67,7 @@ export default function ReviewsPage() {
   const railItems: RailItem[] = [
     { key: "dashboard", label: "Dashboard", icon: Home, href: "/dashboard" },
     { key: "reviews", label: "Reviews", icon: MessageSquare, href: "/dashboard/reviews" },
+    { key: "leads", label: "Leads", icon: UserPlus, href: "/dashboard/leads" },
     ...(isAdmin ? [{ key: "admin", label: "Admin", icon: ShieldCheck, href: "/admin" } as RailItem] : []),
   ];
 
