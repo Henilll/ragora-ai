@@ -135,6 +135,10 @@ create table if not exists public.widget_chats (
 create index if not exists widget_chats_timestamp_idx
   on public.widget_chats (timestamp desc);
 
+-- Issue #24: the owner filter used by get_widget_chats / analytics.
+create index if not exists widget_chats_owner_idx
+  on public.widget_chats (owner_user_id, timestamp desc);
+
 -- Site visits: one row per visitor per day per widget (the widget sends a
 -- visit beacon on every page load; the unique key dedupes it to one row).
 create table if not exists public.widget_visits (
