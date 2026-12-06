@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown } from "lucide-react";
+import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type FaqAccordionProps = {
@@ -30,10 +30,10 @@ export function FaqAccordion({ items }: FaqAccordionProps) {
               className="flex w-full items-center justify-between gap-4 p-5 text-left text-base font-semibold"
             >
               {question}
-              <ChevronDown
+              <Plus
                 className={cn(
                   "h-4 w-4 shrink-0 transition-transform",
-                  isOpen && "rotate-180"
+                  isOpen && "rotate-45"
                 )}
               />
             </button>

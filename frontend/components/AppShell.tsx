@@ -20,6 +20,8 @@ type AppShellProps = {
   /** Dashboard keeps a full-height, internally-scrolling layout. */
   fillHeight?: boolean;
   mobileActions?: ReactNode;
+  /** Admin-only chrome (the bell to admin paths) renders only for admins. */
+  isAdmin?: boolean;
 };
 
 function RailButton({ item, active }: { item: RailItem; active: boolean }) {
@@ -46,7 +48,7 @@ function RailButton({ item, active }: { item: RailItem; active: boolean }) {
  * Same system on dashboard and admin pages - navy #0B1B3A rail, blue
  * #0156F9 active state, white content, black headings.
  */
-export function AppShell({ active, items, children, fillHeight = false, mobileActions }: AppShellProps) {
+export function AppShell({ active, items, children, fillHeight = false, mobileActions, isAdmin = false }: AppShellProps) {
   return (
     <div className={`app-shell flex bg-white text-[#0A0A0A] ${fillHeight ? "h-screen overflow-hidden" : "min-h-screen"}`}>
       {/* Desktop icon rail */}
@@ -58,9 +60,11 @@ export function AppShell({ active, items, children, fillHeight = false, mobileAc
           <RailButton key={item.key} item={item} active={item.key === active} />
         ))}
         <div className="flex-1" />
-        <Link href="/admin/site-visitors" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#93A5CC] transition-colors hover:bg-white/10 hover:text-white" title="Recent activity" aria-label="Recent activity">
-          <Bell size={20} />
-        </Link>
+        {isAdmin && (
+          <Link href="/admin/site-visitors" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#93A5CC] transition-colors hover:bg-white/10 hover:text-white" title="Recent activity" aria-label="Recent activity">
+            <Bell size={20} />
+          </Link>
+        )}
         <Link href="/#faq" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#93A5CC] transition-colors hover:bg-white/10 hover:text-white" title="Help" aria-label="Help">
           <CircleHelp size={20} />
         </Link>
