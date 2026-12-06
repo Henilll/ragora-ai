@@ -2,8 +2,9 @@
 // Three documents connected into one answer. The orange node is the
 // source, the other two are connected documents. Flat, no gradient, no glow.
 // Not the Henil portfolio "H" mark, and not the earlier bubble mark.
-// Variant "navy" matches the ChatBot colour system (navy tile, blue node)
-// for light surfaces; "dark" and "paper" keep the original ink/paper look.
+// Variant "navy" is a near-black tile (#111110) with white nodes, so the
+// mark reads on light surfaces; "dark" and "paper" keep the original
+// ink/paper look.
 export function RagoraMark({ size = 36, variant = "paper" }: { size?: number; variant?: "paper" | "dark" | "orange" | "navy" }) {
   const palette =
     variant === "dark"
@@ -11,7 +12,7 @@ export function RagoraMark({ size = 36, variant = "paper" }: { size?: number; va
       : variant === "orange"
         ? { bg: "#E8490F", line: "#FFFFFF", main: "#0C0E11", other: "#FFFFFF", stroke: undefined }
         : variant === "navy"
-          ? { bg: "#0B1B3A", line: "#FFFFFF", main: "#0156F9", other: "#FFFFFF", stroke: undefined }
+          ? { bg: "#111110", line: "#FFFFFF", main: "#FFFFFF", other: "#FFFFFF", stroke: undefined }
           : { bg: "#F2EFE7", line: "#0C0E11", main: "#E8490F", other: "#0C0E11", stroke: undefined };
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="Ragora" style={{ flexShrink: 0, borderRadius: size / 4 }}>
@@ -30,7 +31,7 @@ export function RagoraLogo({ size = 36, tone = "dark" }: { size?: number; tone?:
   return (
     <span className="flex items-center gap-2.5">
       <RagoraMark size={size} variant={tone === "dark" ? "navy" : "paper"} />
-      <span className={`text-base font-semibold tracking-tight ${tone === "dark" ? "text-[#0B1B3A]" : "text-[#F2EFE7]"}`}>Ragora</span>
+      <span className={`text-base font-semibold tracking-tight ${tone === "dark" ? "text-[#111110]" : "text-[#F2EFE7]"}`}>Ragora</span>
     </span>
   );
 }

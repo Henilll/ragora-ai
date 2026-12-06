@@ -659,6 +659,21 @@ class DatabaseService:
             },
         )
 
+    async def get_widget_feedback(self, owner_user_id: str, limit: int = 100) -> list[dict]:
+        # Recent feedback rows for the owner, newest first. Counts only
+        # existed before; the Reviews page lists the real rows.
+        response = await self._request(
+            "GET",
+            "widget_feedback",
+            params={
+                "select": "id,widget_id,rating,question,bot_message,created_at",
+                "owner_user_id": f"eq.{owner_user_id}",
+                "order": "created_at.desc",
+                "limit": str(limit),
+            },
+        )
+        return response.json()
+
     async def get_widget_feedback_counts(self, owner_user_id: str, widget_id: str | None = None) -> dict:
         # Issue #24: two count=exact queries instead of fetching every
         # rating row and counting in Python.

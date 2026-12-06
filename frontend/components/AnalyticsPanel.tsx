@@ -8,13 +8,13 @@ type Props = {
 };
 
 const METRIC_CONFIG = [
-  { key: "total_messages", label: "Total Messages", icon: MessageSquare, color: "#0156F9" },
-  { key: "unique_visitors", label: "Unique Visitors", icon: Users, color: "#5EC99A" },
-  { key: "user_messages", label: "User Questions", icon: BarChart3, color: "#0156F9" },
+  { key: "total_messages", label: "Total Messages", icon: MessageSquare, color: "#232823" },
+  { key: "unique_visitors", label: "Unique Visitors", icon: Users, color: "#137333" },
+  { key: "user_messages", label: "User Questions", icon: BarChart3, color: "#232823" },
   { key: "unanswered_count", label: "No-Answer Replies", icon: AlertTriangle, color: "#D97706" },
-  { key: "total_tokens", label: "Est. Tokens", icon: Zap, color: "#5B6472" },
-  { key: "average_latency_ms", label: "Avg Latency", icon: Clock, color: "#7A8494" },
-  { key: "feedback_helpful", label: "Helpful Votes", icon: MessageSquare, color: "#5EC99A" },
+  { key: "total_tokens", label: "Est. Tokens", icon: Zap, color: "#6f6f6a" },
+  { key: "average_latency_ms", label: "Avg Latency", icon: Clock, color: "#9a9a94" },
+  { key: "feedback_helpful", label: "Helpful Votes", icon: MessageSquare, color: "#137333" },
   { key: "feedback_not_helpful", label: "Not Helpful Votes", icon: AlertTriangle, color: "#D97706" },
 ];
 
@@ -33,7 +33,7 @@ function MetricCard({
 }) {
   return (
     <div
-      className="card metric-card fade-up"
+      className="rounded-[20px] border border-[#e6e6e3] bg-white shadow-[0_1px_2px_rgba(17,17,16,0.04)] metric-card fade-up"
       style={{
         padding: "1.25rem",
         animationDelay: `${index * 0.05}s`,
@@ -90,7 +90,7 @@ function MetricCard({
 export function AnalyticsPanel({ analytics }: Props) {
   if (!analytics) {
     return (
-      <div className="card fade-up" style={{ padding: "2rem", textAlign: "center" }}>
+      <div className="rounded-[20px] border border-[#e6e6e3] bg-white shadow-[0_1px_2px_rgba(17,17,16,0.04)] fade-up" style={{ padding: "2rem", textAlign: "center" }}>
         <BarChart3 size={28} style={{ color: "var(--text-tertiary)", margin: "0 auto 0.75rem" }} />
         <p style={{ fontSize: "0.875rem", color: "var(--text-secondary)", fontWeight: 500 }}>No data yet</p>
         <p style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)", marginTop: "0.25rem" }}>
@@ -135,7 +135,7 @@ export function AnalyticsPanel({ analytics }: Props) {
       {/* Charts row */}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* Bar chart */}
-        <div className="card fade-up fade-up-d2" style={{ padding: "1.5rem" }}>
+        <div className="rounded-[20px] border border-[#e6e6e3] bg-white shadow-[0_1px_2px_rgba(17,17,16,0.04)] fade-up fade-up-d2" style={{ padding: "1.5rem" }}>
           <div style={{ marginBottom: "1.25rem", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <p style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--text-primary)" }}>Daily Questions{helpfulRate !== null ? ` · ${helpfulRate}% helpful votes` : ""}</p>
             <span className="badge">{analytics.daily_messages.length} days</span>
@@ -170,7 +170,7 @@ export function AnalyticsPanel({ analytics }: Props) {
         </div>
 
         {/* Most asked */}
-        <div className="card fade-up fade-up-d3" style={{ padding: "1.5rem" }}>
+        <div className="rounded-[20px] border border-[#e6e6e3] bg-white shadow-[0_1px_2px_rgba(17,17,16,0.04)] fade-up fade-up-d3" style={{ padding: "1.5rem" }}>
           <p style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--text-primary)", marginBottom: "1.125rem" }}>
             Most Asked
           </p>
@@ -203,7 +203,7 @@ export function AnalyticsPanel({ analytics }: Props) {
       </div>
 
       {/* Unanswered questions */}
-      <div className="card fade-up fade-up-d4" style={{ padding: "1.5rem" }}>
+      <div className="rounded-[20px] border border-[#e6e6e3] bg-white shadow-[0_1px_2px_rgba(17,17,16,0.04)] fade-up fade-up-d4" style={{ padding: "1.5rem" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem" }}>
           <p style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--text-primary)" }}>
             Unanswered Questions
@@ -216,12 +216,12 @@ export function AnalyticsPanel({ analytics }: Props) {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
           {analytics.unanswered_questions.length === 0 ? (
-            <p style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)" }}>All questions answered — great coverage.</p>
+            <p style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)" }}>All questions answered - great coverage.</p>
           ) : (
             analytics.unanswered_questions.map((item) => (
               <div
                 key={`${item.timestamp}-${item.question}`}
-                className="card-sm"
+                className="rounded-2xl border border-[#e6e6e3] bg-[#f4f4f2]"
                 style={{ padding: "0.75rem 1rem", display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "1rem" }}
               >
                 <p style={{ fontSize: "0.8125rem", color: "var(--text-secondary)" }}>{item.question}</p>

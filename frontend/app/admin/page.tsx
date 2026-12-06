@@ -68,16 +68,16 @@ function Metric({
   return (
     <motion.div
       whileHover={{ y: -3 }}
-      className="rounded-xl border border-[#E1E7F0] bg-white p-4 shadow-[0_12px_32px_rgba(11,27,58,0.08)]"
+      className="rounded-[20px] border border-[#e6e6e3] bg-white p-4 shadow-[0_12px_32px_rgba(17,17,16,0.08)]"
     >
       <div className="mb-4 flex items-center justify-between">
-        <div className="grid h-9 w-9 place-items-center rounded-lg bg-[#0B1B3A] text-white">
+        <div className="grid h-9 w-9 place-items-center rounded-lg bg-[#232823] text-white">
           <Icon size={17} />
         </div>
-        <span className="badge-success badge">Live data</span>
+        <span className="rounded-full bg-[#d8f3dc] px-2.5 py-1 text-[11px] font-semibold text-[#137333]">Live data</span>
       </div>
-      <p className="text-2xl font-semibold text-[#0A0A0A]">{value}</p>
-      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.04em] text-slate-500">{label}</p>
+      <p className="text-2xl font-semibold text-[#111110]">{value}</p>
+      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.04em] text-[#6f6f6a]">{label}</p>
     </motion.div>
   );
 }
@@ -189,27 +189,27 @@ export default function AdminPage() {
     <AppShell active="admin" items={railItems} isAdmin={isAdmin}>
     <main className="min-h-screen px-4 py-6 sm:px-6">
       <div className="relative mx-auto max-w-7xl">
-        <header className="card mb-6 flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center">
+        <header className="rounded-[20px] border border-[#e6e6e3] bg-white shadow-[0_1px_2px_rgba(17,17,16,0.04)] mb-6 flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
             <RagoraMark size={44} variant="navy" />
             <div>
-              <p className="text-xl font-semibold tracking-tight text-[#0A0A0A]">Ragora Admin</p>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="text-xl font-semibold tracking-tight text-[#111110]">Ragora Admin</p>
+              <p className="mt-1 text-sm text-[#6f6f6a]">
                 API key rotation, system load, users, and operations control.
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {session?.user.email && (
-              <span className="rounded-full border border-[#E1E7F0] bg-[#F5F8FE] px-3 py-1.5 text-xs text-[#39424F]">
+              <span className="rounded-full border border-[#e6e6e3] bg-[#f4f4f2] px-3 py-1.5 text-xs text-[#3a3a37]">
                 {session.user.email}
               </span>
             )}
-            <button onClick={refresh} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#C9D4E8] bg-white px-4 text-sm font-semibold text-[#0B1B3A] hover:bg-[#F5F8FE]">
+            <button onClick={refresh} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#e6e6e3] bg-white px-4 text-sm font-semibold text-[#232823] hover:bg-[#f4f4f2]">
               <RefreshCw size={15} />
               Refresh
             </button>
-            <Link href="/dashboard" className="btn-accent inline-flex h-10 items-center gap-2 px-4">
+            <Link href="/dashboard" className="rounded-full bg-[#232823] font-semibold text-white hover:bg-[#171b17] disabled:opacity-60 inline-flex h-10 items-center gap-2 px-4">
               <ArrowLeft size={15} />
               Dashboard
             </Link>
@@ -217,14 +217,14 @@ export default function AdminPage() {
         </header>
 
         {error && (
-          <div className="mb-5 rounded-xl border border-[#B3261E]/30 bg-[#B3261E]/[0.07] px-4 py-3 text-sm text-[#B3261E]">
+          <div className="mb-5 rounded-[16px] border border-[#B3261E]/30 bg-[#B3261E]/[0.07] px-4 py-3 text-sm text-[#B3261E]">
             {error}
           </div>
         )}
 
         {loading ? (
           <div className="grid min-h-[50vh] place-items-center">
-            <Loader2 className="h-8 w-8 animate-spin text-[#0156F9]" />
+            <Loader2 className="h-8 w-8 animate-spin text-[#232823]" />
           </div>
         ) : (
           <div className="space-y-6">
@@ -241,20 +241,20 @@ export default function AdminPage() {
               <Metric icon={KeyRound} label="Enabled keys" value={`${overview?.enabled_api_keys ?? 0}/${overview?.api_keys ?? 0}`} />
             </section>
 
-            <section className="rounded-xl border border-[#E1E7F0] bg-white p-5">
+            <section className="rounded-[20px] border border-[#e6e6e3] bg-white p-5">
               <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-2">
-                  <Globe className="h-4 w-4 text-[#0156F9]" />
+                  <Globe className="h-4 w-4 text-[#232823]" />
                   <div>
-                    <p className="font-semibold text-[#0A0A0A]">Visitors</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="font-semibold text-[#111110]">Visitors</p>
+                    <p className="text-xs text-[#6f6f6a]">
                       Unique visitors who chatted on any widget in the last {visitors?.days ?? 90} days, and where they are from.
                       Country and city come from the visitor&apos;s network location when they chat; older chats show as Unknown.
                     </p>
                   </div>
                 </div>
                 {isAdmin && (
-                  <Link href="/admin/site-visitors" className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-[#C9D4E8] bg-white px-3 text-xs font-semibold text-[#0B1B3A] hover:bg-[#F5F8FE]">
+                  <Link href="/admin/site-visitors" className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-[#e6e6e3] bg-white px-3 text-xs font-semibold text-[#232823] hover:bg-[#f4f4f2]">
                     <MapPin size={14} />
                     Site visitors - map &amp; daily
                   </Link>
@@ -269,27 +269,27 @@ export default function AdminPage() {
               </div>
 
               {visitors && visitors.by_country.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-[#C9D4E8] bg-[#F8FAFF] p-4 text-sm text-slate-500">
+                <div className="rounded-lg border border-dashed border-[#e6e6e3] bg-[#f4f4f2] p-4 text-sm text-[#6f6f6a]">
                   No visitors yet in the last {visitors.days} days. Locations appear here once visitors chat on a widget.
                 </div>
               ) : (
                 <div className="grid gap-5 lg:grid-cols-2">
                   <div>
-                    <p className="mb-3 text-sm font-semibold text-[#0A0A0A]">Visitors by country</p>
+                    <p className="mb-3 text-sm font-semibold text-[#111110]">Visitors by country</p>
                     <div className="space-y-2">
                       {(visitors?.by_country ?? []).map((row) => {
                         const top = visitors?.by_country[0]?.visitors ?? 1;
                         return (
-                          <div key={row.country_code || "unknown"} className="rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-3 py-2.5">
+                          <div key={row.country_code || "unknown"} className="rounded-2xl border border-[#e6e6e3] bg-[#f4f4f2] px-3 py-2.5">
                             <div className="flex items-center justify-between gap-3 text-sm">
-                              <span className="font-medium text-[#0A0A0A]">
+                              <span className="font-medium text-[#111110]">
                                 {countryName(row.country_code)}
-                                {row.country_code && <span className="ml-2 text-xs text-slate-500">{row.country_code}</span>}
+                                {row.country_code && <span className="ml-2 text-xs text-[#6f6f6a]">{row.country_code}</span>}
                               </span>
-                              <span className="text-[#39424F]">{row.visitors} visitor{row.visitors === 1 ? "" : "s"} · {row.messages} messages</span>
+                              <span className="text-[#3a3a37]">{row.visitors} visitor{row.visitors === 1 ? "" : "s"} · {row.messages} messages</span>
                             </div>
-                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#E1E7F0]">
-                              <div className="h-full rounded-full bg-[#0156F9]" style={{ width: `${Math.max(4, Math.round((row.visitors / top) * 100))}%` }} />
+                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e6e6e3]">
+                              <div className="h-full rounded-full bg-[#232823]" style={{ width: `${Math.max(4, Math.round((row.visitors / top) * 100))}%` }} />
                             </div>
                           </div>
                         );
@@ -298,10 +298,10 @@ export default function AdminPage() {
                   </div>
 
                   <div>
-                    <p className="mb-3 text-sm font-semibold text-[#0A0A0A]">Recent visitors</p>
+                    <p className="mb-3 text-sm font-semibold text-[#111110]">Recent visitors</p>
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[420px] text-left text-sm">
-                        <thead className="text-xs uppercase tracking-[0.04em] text-slate-500">
+                        <thead className="text-xs uppercase tracking-[0.04em] text-[#6f6f6a]">
                           <tr>
                             <th className="pb-2">Visitor</th>
                             <th className="pb-2">From</th>
@@ -309,28 +309,28 @@ export default function AdminPage() {
                             <th className="pb-2">Messages</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E7ECF4]">
+                        <tbody className="divide-y divide-[#e6e6e3]">
                           {visibleVisitors.map((visitor) => (
                             <tr key={visitor.visitor_id}>
                               <td className="py-2.5 pr-2">
-                                <p className="font-mono text-xs text-[#0A0A0A]">{visitor.visitor_id.slice(0, 8)}…</p>
-                                <p className="font-mono text-[11px] text-slate-500">{visitor.widget_id.slice(0, 12)}…</p>
+                                <p className="font-mono text-xs text-[#111110]">{visitor.visitor_id.slice(0, 8)}…</p>
+                                <p className="font-mono text-[11px] text-[#6f6f6a]">{visitor.widget_id.slice(0, 12)}…</p>
                               </td>
-                              <td className="py-2.5 pr-2 text-[#39424F]">
+                              <td className="py-2.5 pr-2 text-[#3a3a37]">
                                 {visitor.city ? `${visitor.city}, ` : ""}{countryName(visitor.country_code)}
                               </td>
-                              <td className="py-2.5 pr-2 text-[#5B6472]">{new Date(visitor.last_seen).toLocaleString()}</td>
-                              <td className="py-2.5 text-[#39424F]">{visitor.messages}</td>
+                              <td className="py-2.5 pr-2 text-[#6f6f6a]">{new Date(visitor.last_seen).toLocaleString()}</td>
+                              <td className="py-2.5 text-[#3a3a37]">{visitor.messages}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
                     {(visitors?.recent_visitors.length ?? 0) === 0 && (
-                      <p className="mt-2 text-xs text-slate-500">No recent visitors to show.</p>
+                      <p className="mt-2 text-xs text-[#6f6f6a]">No recent visitors to show.</p>
                     )}
                     {recentVisitors.length > 5 && (
-                      <button type="button" onClick={() => setShowAllVisitors(!showAllVisitors)} className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg border border-[#C9D4E8] bg-white px-3 text-xs font-semibold text-[#0B1B3A] hover:bg-[#F5F8FE]">
+                      <button type="button" onClick={() => setShowAllVisitors(!showAllVisitors)} className="mt-3 inline-flex h-9 items-center gap-2 rounded-full border border-[#e6e6e3] bg-white px-3 text-xs font-semibold text-[#232823] hover:bg-[#f4f4f2]">
                         {showAllVisitors ? "Show less" : `Show all ${recentVisitors.length} visitors`}
                       </button>
                     )}
@@ -340,33 +340,33 @@ export default function AdminPage() {
             </section>
 
             <section className="grid gap-5 xl:grid-cols-[380px_1fr]">
-              <form onSubmit={handleCreate} className="card h-fit p-5">
+              <form onSubmit={handleCreate} className="rounded-[20px] border border-[#e6e6e3] bg-white shadow-[0_1px_2px_rgba(17,17,16,0.04)] h-fit p-5">
                 <div className="mb-5 flex items-center gap-3">
-                  <div className="grid h-9 w-9 place-items-center rounded-lg bg-[#0B1B3A] text-white">
+                  <div className="grid h-9 w-9 place-items-center rounded-lg bg-[#232823] text-white">
                     <Plus size={17} />
                   </div>
                   <div>
-                    <p className="font-semibold text-[#0A0A0A]">Add provider key</p>
-                    <p className="text-xs text-slate-500">Keys rotate randomly with weight-based load split.</p>
+                    <p className="font-semibold text-[#111110]">Add provider key</p>
+                    <p className="text-xs text-[#6f6f6a]">Keys rotate randomly with weight-based load split.</p>
                   </div>
                 </div>
                 <div className="space-y-3">
-                  <select className="auth-input" value={form.service} onChange={(event) => setForm({ ...form, service: event.target.value as "groq" | "mistral" | "gemini" })}>
+                  <select className="h-11 w-full rounded-full border border-[#e6e6e3] bg-white px-4 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" value={form.service} onChange={(event) => setForm({ ...form, service: event.target.value as "groq" | "mistral" | "gemini" })}>
                     <option value="groq">Groq LLM</option>
                     <option value="mistral">Mistral Embeddings</option>
                     <option value="gemini">Gemini Embeddings</option>
                   </select>
-                  <input className="auth-input" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Production key 1" required />
-                  <input className="auth-input" value={form.key_value} onChange={(event) => setForm({ ...form, key_value: event.target.value })} placeholder="Paste API key" required />
+                  <input className="h-11 w-full rounded-full border border-[#e6e6e3] bg-white px-4 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Production key 1" required />
+                  <input className="h-11 w-full rounded-full border border-[#e6e6e3] bg-white px-4 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" value={form.key_value} onChange={(event) => setForm({ ...form, key_value: event.target.value })} placeholder="Paste API key" required />
                   <label className="block">
-                    <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.04em] text-slate-500">Rotation weight: {form.weight}</span>
+                    <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.04em] text-[#6f6f6a]">Rotation weight: {form.weight}</span>
                     <input type="range" min={1} max={20} value={form.weight} onChange={(event) => setForm({ ...form, weight: Number(event.target.value) })} className="w-full" style={{ accentColor: "var(--accent)" }} />
                   </label>
-                  <label className="flex items-center gap-2 rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-3 py-2 text-sm text-[#39424F]">
+                  <label className="flex items-center gap-2 rounded-2xl border border-[#e6e6e3] bg-[#f4f4f2] px-3 py-2 text-sm text-[#3a3a37]">
                     <input type="checkbox" checked={form.is_enabled} onChange={(event) => setForm({ ...form, is_enabled: event.target.checked })} style={{ accentColor: "var(--accent)" }} />
                     Enable immediately
                   </label>
-                  <button disabled={saving} className="btn-accent flex h-11 w-full items-center justify-center gap-2 disabled:opacity-60">
+                  <button disabled={saving} className="rounded-full bg-[#232823] font-semibold text-white hover:bg-[#171b17] disabled:opacity-60 flex h-11 w-full items-center justify-center gap-2 disabled:opacity-60">
                     {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound size={16} />}
                     Save key
                   </button>
@@ -375,47 +375,47 @@ export default function AdminPage() {
 
               <div className="space-y-5">
                 {(["groq", "mistral", "gemini"] as const).map((service) => (
-                  <section key={service} className="rounded-xl border border-[#E1E7F0] bg-white p-5">
+                  <section key={service} className="rounded-[20px] border border-[#e6e6e3] bg-white p-5">
                     <div className="mb-4 flex items-center justify-between gap-3">
                       <div>
-                        <p className="text-lg font-semibold capitalize text-[#0A0A0A]">{service} key pool</p>
-                        <p className="text-sm text-slate-500">
+                        <p className="text-lg font-semibold capitalize text-[#111110]">{service} key pool</p>
+                        <p className="text-sm text-[#6f6f6a]">
                           {service === "groq" ? "Used for answer generation and streaming." : service === "gemini" ? "Used for document and query embeddings." : "Used for document and query embeddings."}
                         </p>
                       </div>
-                      <span className="rounded-full border border-[#E1E7F0] bg-[#F5F8FE] px-3 py-1 text-xs text-[#39424F]">
+                      <span className="rounded-full border border-[#e6e6e3] bg-[#f4f4f2] px-3 py-1 text-xs text-[#3a3a37]">
                         {groupedKeys[service].filter((key) => key.is_enabled).length} enabled
                       </span>
                     </div>
                     <div className="space-y-2">
                       {groupedKeys[service].length === 0 ? (
-                        <div className="rounded-lg border border-dashed border-[#C9D4E8] bg-[#F8FAFF] p-4 text-sm text-slate-500">
+                        <div className="rounded-lg border border-dashed border-[#e6e6e3] bg-[#f4f4f2] p-4 text-sm text-[#6f6f6a]">
                           No keys yet. Ragora will fall back to the environment key until you add one.
                         </div>
                       ) : (
                         groupedKeys[service].map((key) => (
-                          <div key={key.id} className="grid gap-3 rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] p-4 lg:grid-cols-[1fr_auto] lg:items-center">
+                          <div key={key.id} className="grid gap-3 rounded-2xl border border-[#e6e6e3] bg-[#f4f4f2] p-4 lg:grid-cols-[1fr_auto] lg:items-center">
                             <div className="min-w-0">
                               <div className="mb-2 flex flex-wrap items-center gap-2">
-                                <p className="font-semibold text-[#0A0A0A]">{key.name}</p>
-                                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${key.is_enabled ? "badge-success badge" : "badge"}`}>
+                                <p className="font-semibold text-[#111110]">{key.name}</p>
+                                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${key.is_enabled ? "bg-[#d8f3dc] text-[#137333]" : "bg-[#ececea] text-[#3a3a37]"}`}>
                                   {key.is_enabled ? "Enabled" : "Disabled"}
                                 </span>
                               </div>
-                              <p className="font-mono text-xs text-slate-500">{key.key_value}</p>
+                              <p className="font-mono text-xs text-[#6f6f6a]">{key.key_value}</p>
                               {key.last_error && <p className="mt-2 line-clamp-2 text-xs text-[#B3261E]">{key.last_error}</p>}
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-3 py-2 text-xs text-[#39424F]">
+                              <span className="rounded-full border border-[#e6e6e3] bg-[#f4f4f2] px-3 py-2 text-xs text-[#3a3a37]">
                                 {key.usage_count} uses
                               </span>
-                              <span className="rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-3 py-2 text-xs text-[#39424F]">
+                              <span className="rounded-full border border-[#e6e6e3] bg-[#f4f4f2] px-3 py-2 text-xs text-[#3a3a37]">
                                 {key.failure_count} fails
                               </span>
-                              <select value={key.weight} onChange={(event) => changeWeight(key, Number(event.target.value))} className="h-9 rounded-lg border border-[#C9D4E8] bg-white px-2 text-xs text-[#0B1B3A]">
+                              <select value={key.weight} onChange={(event) => changeWeight(key, Number(event.target.value))} className="h-9 rounded-full border border-[#e6e6e3] bg-white px-2 text-xs text-[#232823]">
                                 {[1, 2, 3, 5, 8, 13, 20].map((weight) => <option key={weight} value={weight}>w{weight}</option>)}
                               </select>
-                              <button onClick={() => toggleKey(key)} className="grid h-9 w-9 place-items-center rounded-lg border border-[#E1E7F0] bg-white text-[#0B1B3A] hover:bg-[#F5F8FE]" aria-label="Toggle key">
+                              <button onClick={() => toggleKey(key)} className="grid h-9 w-9 place-items-center rounded-full border border-[#e6e6e3] bg-white text-[#232823] hover:bg-[#f4f4f2]" aria-label="Toggle key">
                                 {key.is_enabled ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
                               </button>
                               <button onClick={() => removeKey(key)} className="grid h-9 w-9 place-items-center rounded-lg border border-[#B3261E]/25 bg-[#B3261E]/[0.07] text-[#B3261E] hover:bg-[#B3261E]/[0.12]" aria-label="Delete key">
@@ -431,24 +431,24 @@ export default function AdminPage() {
               </div>
             </section>
 
-            <section className="rounded-xl border border-[#E1E7F0] bg-white p-5">
+            <section className="rounded-[20px] border border-[#e6e6e3] bg-white p-5">
               <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-[#0156F9]" />
+                  <Sparkles className="h-4 w-4 text-[#232823]" />
                   <div>
-                    <p className="font-semibold text-[#0A0A0A]">Supabase Auth users</p>
-                    <p className="text-xs text-slate-500">Users are listed from Authentication and enriched with workspace data when available.</p>
+                    <p className="font-semibold text-[#111110]">Supabase Auth users</p>
+                    <p className="text-xs text-[#6f6f6a]">Users are listed from Authentication and enriched with workspace data when available.</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <span className="rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-3 py-1.5 text-xs text-[#39424F]">{users.length} auth users</span>
-                  <span className="badge-success badge px-3 py-1.5 text-xs">{users.filter((user) => user.email_verified).length} verified</span>
-                  <span className="badge-accent badge px-3 py-1.5 text-xs">{users.filter((user) => user.is_admin).length} admins</span>
+                  <span className="rounded-full border border-[#e6e6e3] bg-[#f4f4f2] px-3 py-1.5 text-xs text-[#3a3a37]">{users.length} auth users</span>
+                  <span className="rounded-full bg-[#d8f3dc] px-3 py-1.5 text-xs font-semibold text-[#137333]">{users.filter((user) => user.email_verified).length} verified</span>
+                  <span className="rounded-full bg-[#ececea] px-3 py-1.5 text-xs font-semibold text-[#232823]">{users.filter((user) => user.is_admin).length} admins</span>
                 </div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[920px] text-left text-sm">
-                  <thead className="text-xs uppercase tracking-[0.04em] text-slate-500">
+                  <thead className="text-xs uppercase tracking-[0.04em] text-[#6f6f6a]">
                     <tr>
                       <th className="pb-3">User</th>
                       <th className="pb-3">Workspace</th>
@@ -459,25 +459,25 @@ export default function AdminPage() {
                       <th className="pb-3">Source</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E7ECF4]">
+                  <tbody className="divide-y divide-[#e6e6e3]">
                     {users.slice(0, 12).map((user) => (
                       <tr key={user.id}>
                         <td className="py-3">
-                          <p className="font-medium text-[#0A0A0A]">{user.name}</p>
-                          <p className="text-xs text-slate-500">{user.email}</p>
+                          <p className="font-medium text-[#111110]">{user.name}</p>
+                          <p className="text-xs text-[#6f6f6a]">{user.email}</p>
                         </td>
-                        <td className="py-3 text-[#39424F]">{user.workspace}</td>
-                        <td className="py-3 capitalize text-[#5B6472]">{user.provider}</td>
-                        <td className="py-3">{user.email_verified ? <CheckCircle2 className="h-4 w-4 text-[#5EC99A]" /> : <span className="text-[#7A8494]">No</span>}</td>
-                        <td className="py-3">{user.is_admin ? <ShieldCheck className="h-4 w-4 text-[#0156F9]" /> : <span className="text-[#7A8494]">No</span>}</td>
-                        <td className="py-3 text-[#5B6472]">{user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : "Never"}</td>
-                        <td className="py-3"><span className="rounded-full border border-[#E1E7F0] bg-[#F8FAFF] px-2 py-1 text-xs text-[#39424F]">{user.source || "auth"}</span></td>
+                        <td className="py-3 text-[#3a3a37]">{user.workspace}</td>
+                        <td className="py-3 capitalize text-[#6f6f6a]">{user.provider}</td>
+                        <td className="py-3">{user.email_verified ? <CheckCircle2 className="h-4 w-4 text-[#137333]" /> : <span className="text-[#9a9a94]">No</span>}</td>
+                        <td className="py-3">{user.is_admin ? <ShieldCheck className="h-4 w-4 text-[#232823]" /> : <span className="text-[#9a9a94]">No</span>}</td>
+                        <td className="py-3 text-[#6f6f6a]">{user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : "Never"}</td>
+                        <td className="py-3"><span className="rounded-full border border-[#e6e6e3] bg-[#f4f4f2] px-2 py-1 text-xs text-[#3a3a37]">{user.source || "auth"}</span></td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              {users.length > 12 && <p className="mt-3 text-xs text-slate-500">Showing the first 12 of {users.length} users.</p>}
+              {users.length > 12 && <p className="mt-3 text-xs text-[#6f6f6a]">Showing the first 12 of {users.length} users.</p>}
             </section>
           </div>
         )}

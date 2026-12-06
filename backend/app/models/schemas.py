@@ -386,6 +386,19 @@ class WidgetFeedbackRequest(BaseModel):
     question: str = Field(default="", max_length=2000)
 
 
+class FeedbackItem(BaseModel):
+    id: str
+    widget_id: str
+    rating: Literal["helpful", "not_helpful"]
+    question: str = ""
+    bot_message: str = ""
+    created_at: datetime
+
+
+class FeedbackList(BaseModel):
+    feedback: list[FeedbackItem]
+
+
 class RegenerateRequest(BaseModel):
     visitor_id: str = Field(min_length=1, max_length=128)
     question: str = Field(min_length=1, max_length=2000)

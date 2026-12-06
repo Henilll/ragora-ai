@@ -83,10 +83,10 @@ function PasswordStrength({ password }: { password: string }) {
     <div className="mt-3">
       <div className="grid grid-cols-4 gap-1.5" aria-hidden>
         {[0, 1, 2, 3].map((step) => (
-          <span key={step} className="h-1.5 rounded-full" style={{ background: step < score ? "#0156F9" : "var(--surface-3)" }} />
+          <span key={step} className="h-1.5 rounded-full" style={{ background: step < score ? "#232823" : "var(--surface-3)" }} />
         ))}
       </div>
-      <p className="mt-2 text-xs text-slate-500">{labels[score]}. 8+ characters, with a capital, a number and a symbol, is strongest.</p>
+      <p className="mt-2 text-xs text-[#6f6f6a]">{labels[score]}. 8+ characters, with a capital, a number and a symbol, is strongest.</p>
     </div>
   );
 }
@@ -97,7 +97,7 @@ function AuthProviderButton({ children, onSelect, disabled = false }: { children
       type="button"
       onClick={onSelect}
       disabled={disabled}
-      className="btn-ghost flex h-11 w-full items-center justify-center gap-2 font-semibold disabled:cursor-not-allowed disabled:opacity-45"
+      className="rounded-full border border-[#e6e6e3] bg-white font-semibold text-[#3a3a37] hover:bg-[#f4f4f2] disabled:opacity-60 flex h-11 w-full items-center justify-center gap-2 font-semibold disabled:cursor-not-allowed disabled:opacity-45"
     >
       {children}
     </button>
@@ -196,41 +196,41 @@ export function AuthPanel({ mode }: AuthPanelProps) {
   }
 
   return (
-    <main className="app-shell premium-shell min-h-screen lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <main className="app-shell min-h-screen lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" style={{ background: "#f7f7f5" }}>
       {/* Left: brand panel, desktop only. Flat ink, no mesh, no gradient. */}
-      <aside className="hidden flex-col justify-between border-r border-[#0B1B3A] bg-[#0B1B3A] px-10 py-10 lg:flex">
+      <aside className="hidden flex-col justify-between border-r border-[#111110] bg-[#111110] px-10 py-10 lg:flex">
         <Link href="/" className="flex items-center gap-3 text-base font-bold text-white">
           <LogoMark />
           Ragora
         </Link>
         <div>
-          <p className="rag3-eyebrow mb-4">Your documents, answering customers</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9a9a94] mb-4">Your documents, answering customers</p>
           <h1 className="max-w-md text-4xl font-semibold leading-tight tracking-tight text-white">
             Answers from your own documents. Nothing invented.
           </h1>
-          <p className="mt-4 max-w-md text-sm leading-6 text-[#B9C6E4]">
+          <p className="mt-4 max-w-md text-sm leading-6 text-[#a8a8a2]">
             When Ragora does not know, it says so. Sources, feedback and unanswered
             questions stay visible in the dashboard, so coverage improves instead of being guessed.
           </p>
           <ol className="mt-10 space-y-6">
             {STEPS.map((step) => (
               <li key={step.n} className="flex gap-4">
-                <span className="font-mono text-sm font-semibold text-[#7FA6FF]">{step.n}</span>
+                <span className="font-mono text-sm font-semibold text-[#e6e6e3]">{step.n}</span>
                 <div>
                   <p className="text-sm font-semibold text-white">{step.title}</p>
-                  <p className="mt-1 text-sm leading-5 text-[#B9C6E4]">{step.text}</p>
+                  <p className="mt-1 text-sm leading-5 text-[#a8a8a2]">{step.text}</p>
                 </div>
               </li>
             ))}
           </ol>
         </div>
-        <p className="text-xs text-[#8FA3CC]">Built by Henil Bhavsar, AI Engineer.</p>
+        <p className="text-xs text-[#9a9a94]">Built by Henil Bhavsar, AI Engineer.</p>
       </aside>
 
       {/* Right: form */}
       <div className="grid place-items-center px-4 py-10">
         <div className="w-full max-w-md">
-          <Link href="/" className="mb-8 flex items-center justify-center gap-3 text-base font-bold text-[#0A0A0A] lg:hidden">
+          <Link href="/" className="mb-8 flex items-center justify-center gap-3 text-base font-bold text-[#111110] lg:hidden">
             <LogoMark />
             Ragora
           </Link>
@@ -239,11 +239,11 @@ export function AuthPanel({ mode }: AuthPanelProps) {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.32, ease: "easeOut" }}
-            className="card p-5 sm:p-7"
+            className="rounded-[24px] border border-[#e6e6e3] bg-white shadow-[0_1px_2px_rgba(17,17,16,0.04)] p-5 sm:p-7"
           >
             <div className="mb-6">
-              <h1 className="text-2xl font-semibold tracking-tight text-[#0A0A0A]">{copy.title}</h1>
-              <p className="mt-2 text-sm leading-6 text-[#5B6472]">{copy.description}</p>
+              <h1 className="text-2xl font-semibold tracking-tight text-[#111110]">{copy.title}</h1>
+              <p className="mt-2 text-sm leading-6 text-[#6f6f6a]">{copy.description}</p>
             </div>
 
             {isAuthMode && (
@@ -258,10 +258,10 @@ export function AuthPanel({ mode }: AuthPanelProps) {
                     GitHub
                   </AuthProviderButton>
                 </div>
-                <div className="my-5 flex items-center gap-3 text-xs uppercase text-slate-500">
-                  <span className="h-px flex-1 bg-[#E1E7F0]" />
+                <div className="my-5 flex items-center gap-3 text-xs uppercase text-[#6f6f6a]">
+                  <span className="h-px flex-1 bg-[#e6e6e3]" />
                   or with email
-                  <span className="h-px flex-1 bg-[#E1E7F0]" />
+                  <span className="h-px flex-1 bg-[#e6e6e3]" />
                 </div>
               </>
             )}
@@ -270,26 +270,26 @@ export function AuthPanel({ mode }: AuthPanelProps) {
               {mode === "signup" && (
                 <label className="block">
                   <span className="field-label">Name</span>
-                  <input className="inp h-11" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" autoComplete="name" required />
+                  <input className="h-11 w-full rounded-full border border-[#e6e6e3] bg-white px-4 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" autoComplete="name" required />
                 </label>
               )}
 
               {mode !== "reset" && mode !== "verify" && (
                 <label className="block">
                   <span className="field-label">Email</span>
-                  <input className="inp h-11" value={email} onChange={(event) => setEmail(event.target.value)} type="email" placeholder="you@company.com" autoComplete="email" required />
+                  <input className="h-11 w-full rounded-full border border-[#e6e6e3] bg-white px-4 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" value={email} onChange={(event) => setEmail(event.target.value)} type="email" placeholder="you@company.com" autoComplete="email" required />
                 </label>
               )}
 
               {showPasswordField && (
                 <label className="block">
                   <div className="mb-2 flex items-center justify-between gap-3">
-                    <span className="text-sm font-semibold text-[#39424F]">Password</span>
-                    {mode === "login" && <Link className="text-xs font-semibold text-[#0156F9] hover:text-[#0143C4]" href="/forgot-password">Forgot?</Link>}
+                    <span className="text-sm font-semibold text-[#3a3a37]">Password</span>
+                    {mode === "login" && <Link className="text-xs font-semibold text-[#232823] hover:text-[#171b17]" href="/forgot-password">Forgot?</Link>}
                   </div>
                   <span className="relative block">
                     <input
-                      className="inp h-11 pr-11"
+                      className="h-11 w-full rounded-full border border-[#e6e6e3] bg-white px-4 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10 pr-11"
                       value={password}
                       onChange={(event) => setPassword(event.target.value)}
                       type={showPassword ? "text" : "password"}
@@ -301,7 +301,7 @@ export function AuthPanel({ mode }: AuthPanelProps) {
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={showPassword ? "Hide password" : "Show password"}
-                      className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-[#5B6472] hover:text-[#0A0A0A]"
+                      className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-[#6f6f6a] hover:text-[#111110]"
                     >
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
@@ -311,50 +311,50 @@ export function AuthPanel({ mode }: AuthPanelProps) {
               )}
 
               {mode === "verify" && (
-                <ol className="space-y-3 rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-4 py-4 text-sm leading-6 text-[#39424F]">
+                <ol className="space-y-3 rounded-2xl border border-[#e6e6e3] bg-[#f4f4f2] px-4 py-4 text-sm leading-6 text-[#3a3a37]">
                   <li>1. Open the confirmation email in your inbox.</li>
                   <li>2. Tap the confirmation link.</li>
                   <li>3. Come back here and sign in.</li>
                 </ol>
               )}
 
-              <button type="submit" className="btn-accent flex h-11 w-full items-center justify-center gap-2" disabled={loading}>
+              <button type="submit" className="rounded-full bg-[#232823] font-semibold text-white hover:bg-[#171b17] disabled:opacity-60 flex h-11 w-full items-center justify-center gap-2" disabled={loading}>
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : copy.cta}
                 {!loading && <ArrowRight size={16} />}
               </button>
             </form>
 
             {notice && (
-              <div className={`mt-4 ${notice.kind === "error" ? "notice-error" : "notice-success"}`} role={notice.kind === "error" ? "alert" : "status"}>
+              <div className={`mt-4 rounded-[16px] px-4 py-3 text-sm leading-6 ${notice.kind === "error" ? "border border-[#B3261E]/30 bg-[#B3261E]/[0.07] text-[#B3261E]" : "border border-[#137333]/30 bg-[#d8f3dc]/70 text-[#137333]"}`} role={notice.kind === "error" ? "alert" : "status"}>
                 {notice.text}
               </div>
             )}
 
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-sm text-[#5B6472]">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-sm text-[#6f6f6a]">
               {mode === "login" && (
                 <>
                   <span>Need an account?</span>
-                  <Link className="font-semibold text-[#0156F9] hover:text-[#0143C4]" href="/signup">Sign up</Link>
+                  <Link className="font-semibold text-[#232823] hover:text-[#171b17]" href="/signup">Sign up</Link>
                 </>
               )}
               {mode === "signup" && (
                 <>
                   <span>Already registered?</span>
-                  <Link className="font-semibold text-[#0156F9] hover:text-[#0143C4]" href="/login">Log in</Link>
+                  <Link className="font-semibold text-[#232823] hover:text-[#171b17]" href="/login">Log in</Link>
                 </>
               )}
-              {(mode === "forgot" || mode === "reset" || mode === "verify") && <Link className="font-semibold text-[#0156F9] hover:text-[#0143C4]" href="/login">Back to login</Link>}
+              {(mode === "forgot" || mode === "reset" || mode === "verify") && <Link className="font-semibold text-[#232823] hover:text-[#171b17]" href="/login">Back to login</Link>}
             </div>
           </motion.section>
 
-          <p className="mt-6 text-center text-xs leading-5 text-slate-500">
-            <Link href="/" className="hover:text-[#0A0A0A]">Back to home</Link>
+          <p className="mt-6 text-center text-xs leading-5 text-[#6f6f6a]">
+            <Link href="/" className="hover:text-[#111110]">Back to home</Link>
             <span className="mx-2" aria-hidden>·</span>
             <span>Your documents stay in your workspace.</span>
           </p>
           {mode === "signup" && (
-            <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
-              <CheckCircle2 size={13} className="text-[#5EC99A]" />
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-[#6f6f6a]">
+              <CheckCircle2 size={13} className="text-[#137333]" />
               No card asked for on this page.
             </p>
           )}

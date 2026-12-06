@@ -162,6 +162,21 @@ export type AdminSiteVisitors = {
   recent_visits: AdminSiteRecentVisit[];
 };
 
+// Real visitor feedback rows from the widget_feedback table, newest
+// first. Only rows the owner actually received - never sample data.
+export type FeedbackItem = {
+  id: string;
+  widget_id: string;
+  rating: "helpful" | "not_helpful";
+  question: string;
+  bot_message: string;
+  created_at: string;
+};
+
+export type FeedbackList = {
+  feedback: FeedbackItem[];
+};
+
 export type AdminApiKey = {
   id: string;
   service: "groq" | "mistral" | "gemini";
@@ -460,6 +475,10 @@ export function getAdminVisitors(days = 90) {
 
 export function getAdminSiteVisitors(days = 90) {
   return jsonRequest<AdminSiteVisitors>(`/admin/site-visitors?days=${days}`);
+}
+
+export function getFeedback(limit = 100) {
+  return jsonRequest<FeedbackList>(`/feedback?limit=${limit}`);
 }
 
 export function getAdminUsers() {
