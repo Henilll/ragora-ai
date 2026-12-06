@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+Pro:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -483,3 +483,14 @@ select.inp option, select.auth-input option {
 .app-shell .skeleton { background: #edf1f8; }
 
 .app-shell .metric-card:hover { border-color: #c9d4e8; }
+
+/* ────────────────────────────
+   Landing page - reference type system.
+   Source Sans Pro on white, near-black text. Scoped under .landing so
+   the app shell keeps its own fonts and tokens.
+   ──────────────────────────── */
+.landing {
+  font-family: 'Source Sans Pro', 'IBM Plex Sans', system-ui, sans-serif;
+  color: #1b1b20;
+  background: #ffffff;
+}
