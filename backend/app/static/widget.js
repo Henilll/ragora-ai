@@ -253,13 +253,18 @@
       "#" + root.id + ".rag2-left{left:20px;align-items:flex-start}",
       "#" + root.id + ".rag2-right{right:20px;align-items:flex-end}",
       "#" + root.id + " *{box-sizing:border-box}",
-      ".rag2-panel{position:relative;width:min(400px,calc(100vw - 24px));height:min(775px,calc(100vh - 40px));margin-bottom:12px;border:1px solid #e6e6e3;border-radius:var(--rag2-radius);overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.28);display:none;flex-direction:column;background:#ffffff;color:#111110}",
-      ".rag2-panel.open{display:flex;animation:rag2in .3s cubic-bezier(.22,1,.36,1)}",
+      ".rag2-panel{position:relative;width:min(400px,calc(100vw - 24px));height:min(775px,calc(100vh - 40px));margin-bottom:12px;border:1px solid #e6e6e3;border-radius:var(--rag2-radius);overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.28);display:none;flex-direction:column;background:#ffffff;color:#111110;transition:width .3s cubic-bezier(.22,1,.36,1),height .3s cubic-bezier(.22,1,.36,1)}",
+      ".rag2-panel.open{display:flex;animation:rag2in .32s cubic-bezier(.22,1,.36,1)}",
+      ".rag2-panel.closing{display:flex;animation:rag2out .26s ease forwards}",
       ".rag2-panel.expanded{width:min(680px,calc(100vw - 24px));height:min(900px,calc(100vh - 40px))}",
-      "@keyframes rag2in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}",
+      "@keyframes rag2in{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}",
+      "@keyframes rag2out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(16px) scale(.97)}}",
       "@keyframes rag2msg{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}",
       "@keyframes rag2sheet{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}",
       "@keyframes rag2pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}",
+      "@keyframes rag2chip{from{opacity:0;transform:translateY(4px) scale(.96)}to{opacity:1;transform:none}}",
+      ".rag2-chip:nth-child(2){animation-delay:.05s}.rag2-chip:nth-child(3){animation-delay:.1s}.rag2-chip:nth-child(4){animation-delay:.15s}",
+      "@keyframes rag2menu{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}",
       ".rag2-launch{transition:transform .18s ease,box-shadow .18s ease}.rag2-launch:hover{transform:translateY(-2px);box-shadow:0 18px 44px rgba(0,0,0,.35)}.rag2-launch:active{transform:scale(.97)}",
       ".rag2-launch{position:relative}",
       ".rag2-unread{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#E8490F;color:#fff;font-size:11px;font-weight:800;display:none;place-items:center;border:2px solid #fff;animation:rag2pulse 1.6s ease infinite}",
@@ -269,23 +274,23 @@
       ".rag2-handle{display:none}",
       ".rag2-panel:not(.dark) .rag2-msg{box-shadow:none}",
       ".rag2-chip:focus-visible,.rag2-input:focus-visible,.rag2-send:focus-visible,.rag2-stop:focus-visible,.rag2-launch:focus-visible{outline:2px solid var(--rag2-accent);outline-offset:2px}",
-      "@media (prefers-reduced-motion:reduce){.rag2-panel.open{animation:none}.rag2-cursor{animation:none}.rag2-typing i{animation:none}.rag2-launch:hover{transform:none}.rag2-msg{animation:none}.rag2-unread{animation:none}}",
+      "@media (prefers-reduced-motion:reduce){.rag2-panel{transition:none}.rag2-panel.open{animation:none}.rag2-panel.closing{animation:none}.rag2-cursor{animation:none}.rag2-typing i{animation:none}.rag2-launch:hover{transform:none}.rag2-msg{animation:none}.rag2-chip{animation:none}.rag2-menu.open{animation:none}.rag2-agent,.rag2-privacy{animation:none}.rag2-unread{animation:none}}",
       ".rag2-panel.dark{background:#0C0E11;color:#F2EFE7}",
       ".rag2-controls{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 0;flex-shrink:0}",
       ".rag2-ctl-group{display:flex;gap:6px}",
       ".rag2-ctl{width:32px;height:32px;border:0;border-radius:50%;background:#ececea;color:#3a3a37;display:grid;place-items:center;cursor:pointer;flex-shrink:0}",
       ".rag2-ctl:hover{background:#e6e6e3}",
       ".rag2-menu{position:absolute;top:50px;right:12px;background:#fff;border:1px solid #e6e6e3;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px;display:none;flex-direction:column;min-width:170px;z-index:5}",
-      ".rag2-menu.open{display:flex}",
+      ".rag2-menu.open{display:flex;animation:rag2menu .18s ease}",
       ".rag2-menu button{border:0;background:none;color:#111110;font-size:13px;text-align:left;padding:9px 10px;border-radius:8px;cursor:pointer;font-family:inherit}",
       ".rag2-menu button:hover{background:#f4f4f2}",
-      ".rag2-agent{margin:8px 14px 0;background:#fff;border:1px solid #e6e6e3;border-radius:16px;padding:14px 12px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px;flex-shrink:0}",
+      ".rag2-agent{margin:8px 14px 0;background:#fff;border:1px solid #e6e6e3;border-radius:16px;padding:14px 12px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px;flex-shrink:0;animation:rag2msg .35s ease .04s both}",
       ".rag2-agent-ava{position:relative;margin-bottom:6px}",
       ".rag2-agent .rag2-avatar{width:46px;height:46px;border-radius:50%;font-size:15px;margin-top:0}",
       ".rag2-online{position:absolute;top:0;right:0;width:12px;height:12px;border-radius:50%;background:#137333;border:2px solid #fff}",
       ".rag2-agent-name{font-size:15px;font-weight:700;line-height:1.3}",
       ".rag2-agent-sub{font-size:12px;color:#6f6f6a;line-height:1.3}",
-      ".rag2-privacy{margin:0 14px 10px;background:#f4f4f2;border-radius:12px;padding:9px 11px;font-size:12px;line-height:1.45;display:flex;gap:8px;align-items:flex-start;flex-shrink:0;color:inherit}",
+      ".rag2-privacy{margin:0 14px 10px;background:#f4f4f2;border-radius:12px;padding:9px 11px;font-size:12px;line-height:1.45;display:flex;gap:8px;align-items:flex-start;flex-shrink:0;color:inherit;animation:rag2msg .35s ease .09s both}",
       ".rag2-privacy span{flex:1}",
       ".rag2-privacy-x{border:0;background:none;color:#6f6f6a;font-size:15px;line-height:1;padding:0;cursor:pointer;flex-shrink:0}",
       ".rag2-dock{display:flex;align-items:center;gap:10px}",
@@ -315,7 +320,7 @@
       ".rag2-welcome p{margin:0;font-size:14px;line-height:1.55}",
       ".rag2-more{border:0;background:none;color:var(--rag2-accent);font-size:12px;font-weight:700;padding:6px 0 0;cursor:pointer}",
       ".rag2-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}",
-      ".rag2-chip{border:1px solid #ececea;background:#ececea;color:#111110;font-size:12.5px;padding:7px 12px;border-radius:999px;cursor:pointer;text-align:left;transition:border-color .15s,color .15s,background .15s}",
+      ".rag2-chip{border:1px solid #ececea;background:#ececea;color:#111110;font-size:12.5px;padding:7px 12px;border-radius:999px;cursor:pointer;text-align:left;transition:border-color .15s,color .15s,background .15s;animation:rag2chip .3s ease both}",
       ".rag2-chip:hover{background:var(--rag2-accent);color:var(--rag2-accent-text);border-color:var(--rag2-accent)}",
       ".rag2-msg{max-width:88%;animation:rag2msg .3s ease;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}",
       ".rag2-msg p{margin:0 0 8px}.rag2-msg p:last-child{margin-bottom:0}",
@@ -540,8 +545,27 @@
       updateSoundItem();
       privacyEl.hidden = privacyDismissed;
     }
-    function openChat() { state.open = true; setUnread(0); panel.classList.add("open"); dock.style.display = "none"; launcher.setAttribute("aria-expanded", "true"); launcher.setAttribute("aria-label", "Close chat"); inputEl.focus(); }
-    function closeChat() { state.open = false; panel.classList.remove("open"); launcher.setAttribute("aria-expanded", "false"); setThemeAndBrand(); }
+    var closeTimer = null;
+    function openChat() {
+      if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+      state.open = true; setUnread(0);
+      panel.classList.remove("closing");
+      panel.classList.add("open");
+      dock.style.display = "none"; launcher.setAttribute("aria-expanded", "true"); launcher.setAttribute("aria-label", "Close chat"); inputEl.focus();
+    }
+    function closeChat() {
+      state.open = false;
+      launcher.setAttribute("aria-expanded", "false");
+      setThemeAndBrand();
+      // Smooth close: play the exit animation, then hide the panel and show
+      // the dock again. Reduced-motion users get the instant close instead.
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { panel.classList.remove("open"); return; }
+      panel.classList.add("closing");
+      panel.classList.remove("open");
+      dock.style.display = "none";
+      if (closeTimer) clearTimeout(closeTimer);
+      closeTimer = setTimeout(function () { closeTimer = null; panel.classList.remove("closing"); dock.style.display = ""; }, 260);
+    }
     function toggleChat() { state.open ? closeChat() : openChat(); }
     launcher.onclick = toggleChat;
     panel.querySelector(".rag2-menu-btn").onclick = function (e) { e.stopPropagation(); panel.querySelector(".rag2-menu").classList.toggle("open"); };

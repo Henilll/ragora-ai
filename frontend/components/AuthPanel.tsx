@@ -51,10 +51,6 @@ const modeCopy: Record<Mode, { title: string; description: string; cta: string }
   },
 };
 
-function LogoMark() {
-  return <RagoraMark size={40} />;
-}
-
 function GoogleIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className="h-4 w-4">
@@ -200,7 +196,7 @@ export function AuthPanel({ mode }: AuthPanelProps) {
       {/* Left: brand panel, desktop only. Flat ink, no mesh, no gradient. */}
       <aside className="hidden flex-col justify-between border-r border-[#111110] bg-[#111110] px-10 py-10 lg:flex">
         <Link href="/" className="flex items-center gap-3 text-base font-bold text-white">
-          <LogoMark />
+          <RagoraMark size={40} variant="navy" />
           Ragora
         </Link>
         <div>
@@ -231,8 +227,7 @@ export function AuthPanel({ mode }: AuthPanelProps) {
       <div className="grid place-items-center px-4 py-10">
         <div className="w-full max-w-md">
           <Link href="/" className="mb-8 flex items-center justify-center gap-3 text-base font-bold text-[#111110] lg:hidden">
-            <LogoMark />
-            Ragora
+            <RagoraLogo size={42} />
           </Link>
 
           <motion.section

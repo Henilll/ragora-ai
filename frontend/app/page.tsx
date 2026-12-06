@@ -17,7 +17,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useState } from "react";
-import { RagoraLogo } from "@/components/RagoraLogo";
+import { RagoraLogo, RagoraMark } from "@/components/RagoraLogo";
 
 const CHARCOAL = "#232823";
 const CHARCOAL_HOVER = "#171b17";
@@ -447,7 +447,7 @@ export default function HomePage() {
           <span className="inline-flex items-center gap-2"><GreenTick /> Setup in minutes</span>
         </p>
 
-        {/* Hero visual - wide site mockup with the real bot card overlaid */}
+        {/* Hero visual - a real mini website mockup, no grey placeholder bars */}
         <div className="relative mx-auto mt-12 max-w-[1352px] md:mt-16">
           <div className="relative hidden h-[560px] overflow-hidden rounded-[20px] border border-[#e6e6e3] bg-white md:block">
             <div className="flex items-center gap-2 border-b border-[#e6e6e3] bg-white px-5 py-3">
@@ -456,28 +456,46 @@ export default function HomePage() {
               <span className="h-2.5 w-2.5 rounded-full bg-[#e6e6e3]" />
               <span className="ml-3 rounded-md bg-[#f4f4f2] px-3 py-1 font-mono text-[11px] text-[#6f6f6a]">your-website.com</span>
             </div>
-            <div className="px-10 pt-10 text-left">
+            <div className="px-10 pt-8 text-left">
               <div className="flex items-center justify-between">
-                <div className="h-4 w-28 rounded bg-[#e6e6e3]" />
-                <div className="flex items-center gap-6">
-                  <div className="h-3 w-14 rounded bg-[#e6e6e3]" />
-                  <div className="h-3 w-14 rounded bg-[#e6e6e3]" />
-                  <div className="h-3 w-14 rounded bg-[#e6e6e3]" />
-                  <div className="h-8 w-24 rounded-full bg-[#232823]" />
+                <span className="flex items-center gap-2">
+                  <RagoraMark size={28} variant="navy" />
+                  <span className="text-sm font-semibold tracking-tight text-[#111110]">Ragora</span>
+                </span>
+                <div className="flex items-center gap-6 text-sm font-medium text-[#3a3a37]">
+                  <span>Product</span>
+                  <span>Pricing</span>
+                  <span>Docs</span>
+                  <span className="rounded-full bg-[#232823] px-4 py-2 text-sm font-semibold text-white">Start free</span>
                 </div>
               </div>
-              <div className="ml-[420px] mt-14 space-y-4">
-                <div className="h-7 w-4/5 rounded bg-[#e6e6e3]" />
-                <div className="h-7 w-3/5 rounded bg-[#e6e6e3]" />
-                <div className="h-4 w-1/2 rounded bg-[#e6e6e3]" />
-                <div className="pt-2">
-                  <div className="h-10 w-40 rounded-full bg-[#232823]" />
-                </div>
+              <div className="ml-[420px] mt-12">
+                <p className="text-[2rem] font-medium leading-[1.15] tracking-[-0.5px] text-[#111110]">
+                  Your website&apos;s AI agent, trained on your documents
+                </p>
+                <p className="mt-3 max-w-[28rem] text-base leading-6 text-[#3a3a37]">
+                  Drop it on any site with one snippet. Answers from your documents, with sources.
+                </p>
+                <p className="pt-5">
+                  <span className="inline-block rounded-full bg-[#232823] px-6 py-3 text-sm font-semibold text-white">Start free</span>
+                </p>
               </div>
-              <div className="ml-[420px] mt-12 grid grid-cols-3 gap-4">
-                <div className="h-24 rounded-[20px] border border-[#e6e6e3] bg-white" />
-                <div className="h-24 rounded-[20px] border border-[#e6e6e3] bg-white" />
-                <div className="h-24 rounded-[20px] border border-[#e6e6e3] bg-white" />
+              <div className="ml-[420px] mt-10 grid grid-cols-3 gap-4">
+                <div className="rounded-[20px] border border-[#e6e6e3] bg-white p-4">
+                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#f4f4f2] text-[#232823]"><FileSearch size={16} /></span>
+                  <p className="mt-3 text-sm font-semibold text-[#111110]">Upload documents</p>
+                  <p className="mt-1 text-xs leading-5 text-[#6f6f6a]">PDF, TXT, Markdown, DOCX</p>
+                </div>
+                <div className="rounded-[20px] border border-[#e6e6e3] bg-white p-4">
+                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#f4f4f2] text-[#232823]"><MessageSquareText size={16} /></span>
+                  <p className="mt-3 text-sm font-semibold text-[#111110]">Ask anything</p>
+                  <p className="mt-1 text-xs leading-5 text-[#6f6f6a]">Instant answers with sources</p>
+                </div>
+                <div className="rounded-[20px] border border-[#e6e6e3] bg-white p-4">
+                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#f4f4f2] text-[#232823]"><Zap size={16} /></span>
+                  <p className="mt-3 text-sm font-semibold text-[#111110]">Always honest</p>
+                  <p className="mt-1 text-xs leading-5 text-[#6f6f6a]">Says when it doesn&apos;t know</p>
+                </div>
               </div>
             </div>
           </div>

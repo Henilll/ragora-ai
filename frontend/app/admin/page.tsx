@@ -209,6 +209,12 @@ export default function AdminPage() {
               <RefreshCw size={15} />
               Refresh
             </button>
+            {isAdmin && (
+              <Link href="/admin/site-visitors" className="inline-flex h-10 items-center gap-2 rounded-full border border-[#e6e6e3] bg-white px-4 text-sm font-semibold text-[#232823] hover:bg-[#f4f4f2]">
+                <Globe size={15} />
+                Site visitors
+              </Link>
+            )}
             <Link href="/dashboard" className="rounded-full bg-[#232823] font-semibold text-white hover:bg-[#171b17] disabled:opacity-60 inline-flex h-10 items-center gap-2 px-4">
               <ArrowLeft size={15} />
               Dashboard

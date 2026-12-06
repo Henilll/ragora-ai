@@ -12,6 +12,7 @@ import {
   CircleAlert,
   FileStack,
   FileText,
+  Globe,
   Home,
   Inbox,
   LogOut,
@@ -93,6 +94,7 @@ export default function DashboardPage() {
     { key: "analytics", label: "Analytics", icon: BarChart3, onClick: () => scrollToSection("analytics") },
     { key: "sessions", label: "Live sessions", icon: Inbox, onClick: () => scrollToSection("live-sessions") },
     { key: "reviews", label: "Reviews", icon: Star, href: "/dashboard/reviews" },
+    ...(isAdmin ? [{ key: "site-visitors", label: "Site visitors", icon: Globe, href: "/admin/site-visitors" } as RailItem] : []),
     ...(isAdmin ? [{ key: "admin", label: "Admin", icon: ShieldCheck, href: "/admin" } as RailItem] : []),
   ];
 
@@ -355,12 +357,11 @@ export default function DashboardPage() {
 
             {activeView === "builder" && (
               <motion.div key="builder" {...viewMotion} transition={{ duration: 0.28, ease: "easeOut" }} className="p-4 sm:p-6">
-                <div className="rounded-[20px] border border-[#e6e6e3] bg-white shadow-[0_1px_2px_rgba(17,17,16,0.04)] mb-5 p-5">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9a9a94]">General · Appearance · Position · Greetings · Publish</p>
-                  <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#111110]">Design a customer-facing assistant</h2>
-                  <p className="mt-2 max-w-2xl text-sm leading-6 text-[#6f6f6a]">
+                <div className="mb-5 rounded-[20px] border border-[#e6e6e3] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(17,17,16,0.04)]">
+                  <h2 className="text-lg font-semibold tracking-tight text-[#111110]">Design a customer-facing assistant</h2>
+                  <p className="mt-1 text-sm leading-6 text-[#6f6f6a]">
                     Tune brand, tone, instructions and install script in one place. The preview on
-                    the right updates as you type, and saving does not change any embed code already on a site.
+                    the right updates as you type.
                   </p>
                 </div>
                 <WidgetEmbed userId={userId} />

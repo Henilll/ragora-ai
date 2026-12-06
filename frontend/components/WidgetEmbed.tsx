@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bot, Check, Copy, Loader2, MessageCircle, Palette, Sparkles, SlidersHorizontal, UploadCloud, X } from "lucide-react";
+import { Bot, Check, Copy, Flag, HelpCircle, Loader2, MessageCircle, Palette, Play, Rocket, Sparkles, SlidersHorizontal, UploadCloud, X } from "lucide-react";
 import type { WidgetConfig } from "@/lib/api";
 import { API_BASE_URL, checkApiHealth, getWidget, saveWidget, uploadWidgetLogo } from "@/lib/api";
+import FlowBuilder from "./FlowBuilder";
 
 type Props = { userId: string };
-type WidgetForm = Omit<WidgetConfig, "widget_id" | "embed_script">;
+export type WidgetForm = Omit<WidgetConfig, "widget_id" | "embed_script">;
 
 const DEFAULT_WIDGET = {
   title: "Ask AI",
@@ -67,12 +68,25 @@ const MAX_LOGO_BYTES = 1_000_000;
 
 const SECTION_ORDER = ["general", "appearance", "position", "greetings", "publish"] as const;
 type SectionId = (typeof SECTION_ORDER)[number];
-const SECTIONS: { id: SectionId; n: number; label: string; hint: string }[] = [
-  { id: "general", n: 1, label: "General", hint: "Name, logo, welcome" },
-  { id: "appearance", n: 2, label: "Appearance", hint: "Theme, colours, launcher" },
-  { id: "position", n: 3, label: "Position", hint: "Side and placement" },
-  { id: "greetings", n: 4, label: "Greetings", hint: "Role, tone, fallback" },
-  { id: "publish", n: 5, label: "Publish", hint: "Checklist, embed code" },
+const SECTIONS: { id: SectionId; n: number; label: string; hint: string; icon: typeof Bot }[] = [
+  { id: "general", n: 1, label: "General", hint: "Name, logo, welcome", icon: Bot },
+  { id: "appearance", n: 2, label: "Appearance", hint: "Theme, colours, launcher", icon: Palette },
+  { id: "position", n: 3, label: "Position", hint: "Side and placement", icon: SlidersHorizontal },
+  { id: "greetings", n: 4, label: "Greetings", hint: "Role, tone, fallback", icon: MessageCircle },
+  { id: "publish", n: 5, label: "Publish", hint: "Checklist, embed code", icon: Rocket },
+];
+const FLOW_NODES: { id: string; label: string; hint: string; icon: typeof Bot }[] = [
+  { id: "start", label: "Start", hint: "Visitor opens widget", icon: Play },
+  { id: "welcome", label: "Welcome", hint: "First message", icon: MessageCircle },
+  { id: "ai", label: "AI Answer", hint: "Answers from docs", icon: Bot },
+  { id: "questions", label: "Questions", hint: "Suggestion chips", icon: HelpCircle },
+  { id: "fallback", label: "Fallback", hint: "When it does not know", icon: Flag },
+  { id: "end", label: "End", hint: "Chat continues", icon: Check },
+];
+const DESIGN_ITEMS: { id: string; label: string; hint: string; icon: typeof Bot }[] = [
+  { id: "appearance", label: "Appearance", hint: "Theme, colours, launcher", icon: Palette },
+  { id: "position", label: "Position", hint: "Side and placement", icon: SlidersHorizontal },
+  { id: "publish", label: "Publish", hint: "Checklist, embed code", icon: Rocket },
 ];
 const ACCENT_SWATCHES = ["#232823", "#E63E30", "#E8490F", "#2E7D5B", "#0F766E", "#D97706", "#A16207", "#111110"];
 
@@ -148,17 +162,17 @@ function svgDataUrl(svg: string) {
 
 function Section({ icon: Icon, title, description, children }: { icon: typeof Bot; title: string; description?: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-[#e6e6e3] bg-white p-4">
+    <div className="rounded-2xl border border-[#e6e6e3] bg-white p-5">
       <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.875rem" }}>
         <div className="grid h-8 w-8 place-items-center rounded-lg border border-[#e6e6e3] bg-[#f4f4f2]">
           <Icon size={14} style={{ color: "var(--accent-light)" }} />
         </div>
         <div>
-          <p style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--text-primary)" }}>{title}</p>
+          <p style={{ fontSize: "0.9375rem", fontWeight: 700, color: "var(--text-primary)" }}>{title}</p>
           {description && <p className="mt-0.5 text-xs text-[#6f6f6a]">{description}</p>}
         </div>
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: "0.625rem" }}>{children}</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>{children}</div>
     </div>
   );
 }
@@ -235,10 +249,18 @@ function WidgetPreview({ form }: { form: WidgetForm }) {
             {form.company_site ? form.company_site.replace(/^https?:\/\//, "") : "your-website.com"}
           </span>
         </div>
+        {/* Real mini-site content in the preview, not grey placeholder bars */}
         <div className="mb-4">
-          <div className="h-2.5 w-40 rounded-full" style={{ background: isDark ? "#262C36" : "#D8D2C4" }} />
-          <div className="mt-2 h-2 w-56 rounded-full" style={{ background: isDark ? "#1D222A" : "#E3DED2" }} />
-          <p className="mt-2 text-xs" style={{ color: siteMuted }}>{form.company_name || "Your business"} - homepage</p>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold" style={{ color: siteText }}>{form.company_name || "Your business"}</span>
+            <span className="flex items-center gap-3 text-[11px] font-medium" style={{ color: siteMuted }}>
+              <span>Product</span>
+              <span>Pricing</span>
+              <span>Docs</span>
+            </span>
+          </div>
+          <p className="mt-4 text-lg font-semibold leading-snug" style={{ color: siteText }}>Answers from your own documents.</p>
+          <p className="mt-1 text-xs leading-5" style={{ color: siteMuted }}>Ask anything - the assistant cites the exact source.</p>
         </div>
         <div className={`flex ${form.position === "bottom-left" ? "justify-start" : "justify-end"}`}>
           <div
@@ -438,6 +460,14 @@ export function WidgetEmbed({ userId }: Props) {
     publish: Boolean(widget?.embed_script),
   };
   const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
+  // Node builder (n8n-style flow) is the default; the form stays as a fallback.
+  const [builderMode, setBuilderMode] = useState<"flow" | "form">("flow");
+  const [flowSelection, setFlowSelection] = useState<string | null>("welcome");
+  const [flowTab, setFlowTab] = useState<"edit" | "preview">("edit");
+  function selectFlow(id: string | null) {
+    setFlowSelection(id);
+    if (id) setFlowTab("edit");
+  }
   const [savedSnapshot, setSavedSnapshot] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   // Issue #15: while the saved widget is loading, or if the load failed,
@@ -593,6 +623,256 @@ export function WidgetEmbed({ userId }: Props) {
     }));
   }
 
+  // Flow-mode inspector: the fields for the node (or design item) selected
+  // on the canvas. Same form state, same save - only the layout differs.
+  function renderFlowInspector() {
+    const fieldLabel = "mb-1.5 block text-xs font-semibold text-[#3a3a37]";
+    const inputCls = "h-11 w-full rounded-full border border-[#e6e6e3] bg-white px-4 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10";
+    const areaCls = "w-full rounded-[20px] border border-[#e6e6e3] bg-white px-4 py-3 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10";
+    const all = [...FLOW_NODES, ...DESIGN_ITEMS];
+    const current = all.find((i) => i.id === flowSelection);
+    const head = (title: string, desc: string) => (
+      <div className="mb-4 flex items-center gap-2">
+        <div className="grid h-8 w-8 place-items-center rounded-lg border border-[#e6e6e3] bg-[#f4f4f2]">
+          {current && <current.icon size={14} style={{ color: "var(--accent-light)" }} />}
+        </div>
+        <div>
+          <p className="text-sm font-bold text-[#111110]">{title}</p>
+          <p className="text-xs text-[#6f6f6a]">{desc}</p>
+        </div>
+      </div>
+    );
+    if (flowSelection === "welcome") return (
+      <div className="rounded-[20px] border border-[#e6e6e3] bg-white p-5">
+        {head("Welcome message", "The first thing visitors see.")}
+        <div className="flex flex-col gap-3.5">
+          <div>
+            <label className={fieldLabel}>Widget title</label>
+            <input className={inputCls} aria-label="Widget title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Widget title" />
+          </div>
+          <div>
+            <label className={fieldLabel}>Welcome message</label>
+            <textarea className={areaCls} aria-label="Welcome message" value={form.welcome_message} onChange={(e) => setForm({ ...form, welcome_message: e.target.value })} rows={3} placeholder="Welcome message" style={{ resize: "none" }} />
+          </div>
+          <p className="text-xs leading-5 text-[#6f6f6a]">Shows above the chat, with your suggested questions as chips below it.</p>
+        </div>
+      </div>
+    );
+    if (flowSelection === "ai") return (
+      <div className="rounded-[20px] border border-[#e6e6e3] bg-white p-5">
+        {head("AI Answer", "How the assistant answers from your documents.")}
+        <div className="flex flex-col gap-3.5">
+          <div>
+            <label className={fieldLabel}>Business goal</label>
+            <textarea className={areaCls} value={form.bot_goal} onChange={(e) => setForm({ ...form, bot_goal: e.target.value })} rows={3} placeholder="What should this bot accomplish?" style={{ resize: "none" }} />
+          </div>
+          <div>
+            <label className={fieldLabel}>Role</label>
+            <select className={inputCls} value={form.bot_role} onChange={(e) => setForm({ ...form, bot_role: e.target.value })}>
+              <option value="customer_support">Customer Care</option>
+              <option value="hr_policy_assistant">HR Policy Assistant</option>
+              <option value="sales_assistant">Sales Assistant</option>
+              <option value="internal_knowledge_base">Internal Knowledge Base</option>
+              <option value="technical_support">Technical Support</option>
+            </select>
+          </div>
+          <div>
+            <label className={fieldLabel}>Tone</label>
+            <select className={inputCls} value={form.tone} onChange={(e) => setForm({ ...form, tone: e.target.value })}>
+              <option value="professional">Professional</option>
+              <option value="friendly">Friendly</option>
+              <option value="formal">Formal</option>
+              <option value="concise">Concise</option>
+              <option value="empathetic">Empathetic</option>
+            </select>
+          </div>
+          <div>
+            <label className={fieldLabel}>Custom instructions</label>
+            <textarea className={areaCls} value={form.custom_instructions} onChange={(e) => setForm({ ...form, custom_instructions: e.target.value })} rows={4} placeholder="Extra guardrails. Example: Ask for contact details before answering pricing questions." style={{ resize: "none" }} />
+          </div>
+        </div>
+      </div>
+    );
+    if (flowSelection === "questions") return (
+      <div className="rounded-[20px] border border-[#e6e6e3] bg-white p-5">
+        {head("Suggested questions", "Chips under the welcome message.")}
+        <div className="flex flex-col gap-3.5">
+          <div>
+            <label className={fieldLabel}>Questions, one per line</label>
+            <textarea
+              className={areaCls}
+              aria-label="Suggested questions, one per line"
+              value={(form.suggested_questions || []).join("\n")}
+              onChange={(e) => setForm({ ...form, suggested_questions: e.target.value.split("\n") })}
+              rows={4}
+              placeholder={"One question per line, up to 4.\nExample: What is your return policy?"}
+              style={{ resize: "none" }}
+            />
+            <p className="mt-1 text-xs text-[#6f6f6a]">Only the first 4 lines are saved. Leave blank to use Ragora&apos;s generic chips.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setForm({ ...form, suggested_questions: ["What services do you offer?", "How do I get started?", "How can I contact support?"] })}
+            className="self-start text-xs font-semibold text-[#232823] hover:text-[#171b17]"
+          >
+            Use examples
+          </button>
+        </div>
+      </div>
+    );
+    if (flowSelection === "fallback") return (
+      <div className="rounded-[20px] border border-[#e6e6e3] bg-white p-5">
+        {head("Fallback", "When the bot does not know the answer.")}
+        <div className="flex flex-col gap-3.5">
+          <div>
+            <label className={fieldLabel}>Fallback message</label>
+            <textarea className={areaCls} value={form.fallback_message} onChange={(e) => setForm({ ...form, fallback_message: e.target.value })} rows={2} placeholder="Message when no answer is found" style={{ resize: "none" }} />
+          </div>
+          <div>
+            <label className={fieldLabel}>Support email</label>
+            <input className={inputCls} aria-label="Company support email" value={form.company_email} onChange={(e) => setForm({ ...form, company_email: e.target.value })} type="email" placeholder="Company support email" />
+          </div>
+          <label style={{ display: "flex", alignItems: "center", gap: "0.625rem", cursor: "pointer", padding: "0.625rem 0.75rem", borderRadius: 8, background: "var(--surface-0)", border: "1px solid var(--border-subtle)" }}>
+            <input type="checkbox" checked={form.collect_leads} onChange={(e) => setForm({ ...form, collect_leads: e.target.checked })} style={{ accentColor: "var(--accent)" }} />
+            <span style={{ fontSize: "0.8125rem", color: "var(--text-secondary)" }}>Collect lead / contact details when useful</span>
+          </label>
+        </div>
+      </div>
+    );
+    if (flowSelection === "appearance") return (
+      <div className="rounded-[20px] border border-[#e6e6e3] bg-white p-5">
+        {head("Appearance", "Theme, colours, launcher.")}
+        <div className="flex flex-col gap-3.5">
+          <div>
+            <p className="mb-2 text-xs font-semibold text-[#3a3a37]">Theme presets</p>
+            <div className="grid grid-cols-2 gap-2">
+              {THEME_PRESETS.map((preset) => {
+                const active = form.theme === preset.theme && form.accent_color.toLowerCase() === preset.accent.toLowerCase() && form.secondary_color.toLowerCase() === preset.secondary.toLowerCase();
+                return (
+                  <button key={preset.name} type="button" onClick={() => setForm({ ...form, theme: preset.theme, accent_color: preset.accent, secondary_color: preset.secondary })} className="rounded-2xl border p-2 text-left transition hover:-translate-y-0.5" style={{ borderColor: active ? "#232823" : "#e6e6e3", background: "var(--surface-0)" }} aria-pressed={active}>
+                    <span className="mb-2 flex h-8 items-center gap-1.5 rounded-md px-2" style={{ background: preset.secondary }}>
+                      <span className="h-3 w-3 rounded-full" style={{ background: preset.accent }} />
+                      <span className="h-2 w-8 rounded-full bg-white/70" />
+                    </span>
+                    <span className="block text-xs font-semibold text-[#111110]">{preset.name}{active ? " ✓" : ""}</span>
+                    <span className="mt-0.5 block text-[11px] leading-4 text-[#6f6f6a]">{preset.note}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-semibold text-[#3a3a37]">Accent swatches</p>
+            <div className="flex flex-wrap gap-2">
+              {ACCENT_SWATCHES.map((swatch) => (
+                <button key={swatch} type="button" onClick={() => setForm({ ...form, accent_color: swatch })} aria-label={`Accent ${swatch}`} title={swatch} className="h-8 w-8 rounded-full border-2" style={{ background: swatch, borderColor: form.accent_color.toLowerCase() === swatch.toLowerCase() ? "#111110" : "#fff", boxShadow: "0 0 0 1px #e6e6e3" }} />
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-2 md:grid-cols-2">
+            <ColorControl label="Accent" value={form.accent_color} onChange={(accent_color) => setForm({ ...form, accent_color })} />
+            <ColorControl label="Header" value={form.secondary_color} onChange={(secondary_color) => setForm({ ...form, secondary_color })} />
+          </div>
+          <div>
+            <label className={fieldLabel}>Launcher style</label>
+            <select className={inputCls} value={form.launcher_style} onChange={(e) => setForm({ ...form, launcher_style: e.target.value as "pill" | "circle" })}>
+              <option value="pill">Pill Launcher</option>
+              <option value="circle">Circle Launcher</option>
+            </select>
+          </div>
+          <div>
+            <label className={fieldLabel}>Border radius (px)</label>
+            <input className={inputCls} type="number" min={6} max={28} value={form.border_radius} onChange={(e) => setForm({ ...form, border_radius: Number(e.target.value) })} placeholder="Border radius" />
+          </div>
+        </div>
+      </div>
+    );
+    if (flowSelection === "position") return (
+      <div className="rounded-[20px] border border-[#e6e6e3] bg-white p-5">
+        {head("Position", "Which side the widget lives on.")}
+        <div className="flex flex-col gap-3.5">
+          <div>
+            <label className={fieldLabel}>Launcher side</label>
+            <select className={inputCls} aria-label="Launcher side" value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value as "bottom-right" | "bottom-left" })}>
+              <option value="bottom-right">Bottom Right</option>
+              <option value="bottom-left">Bottom Left</option>
+            </select>
+            <p className="mt-2 text-xs leading-5 text-[#6f6f6a]">The launcher sits 20px from the bottom and the side you pick, on desktop and on phones.</p>
+          </div>
+          <div>
+            <label className={fieldLabel}>Launcher button label</label>
+            <input className={inputCls} aria-label="Launcher button label" value={form.launcher_label} onChange={(e) => setForm({ ...form, launcher_label: e.target.value })} placeholder="Launcher button label" />
+          </div>
+          <div>
+            <label className={fieldLabel}>Input placeholder text</label>
+            <input className={inputCls} aria-label="Input placeholder text" value={form.input_placeholder} onChange={(e) => setForm({ ...form, input_placeholder: e.target.value })} placeholder="Input placeholder text" />
+          </div>
+        </div>
+      </div>
+    );
+    if (flowSelection === "publish") return (
+      <div className="flex flex-col gap-4">
+        <BuilderChecklist form={form} widget={widget} />
+        {widget?.embed_script ? (
+          <div className="rounded-[20px] border border-[#e6e6e3] bg-white p-4">
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.75rem" }}>
+              <p style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--text-primary)" }}>Embed Code</p>
+              <button
+                type="button"
+                onClick={copyScript}
+                className="rounded-full border border-[#e6e6e3] bg-white font-semibold text-[#3a3a37] hover:bg-[#f4f4f2] disabled:opacity-60"
+                style={{ height: "1.875rem", padding: "0 0.75rem", display: "flex", alignItems: "center", gap: "0.375rem", fontSize: "0.75rem" }}
+              >
+                {copied ? <Check size={12} /> : <Copy size={12} />}
+                {copied ? "Copied!" : "Copy"}
+              </button>
+            </div>
+            <pre
+              style={{
+                overflowX: "auto",
+                padding: "0.875rem",
+                borderRadius: 8,
+                background: "#232823",
+                border: "1px solid #232823",
+                fontSize: "0.6875rem",
+                color: "#e6e6e3",
+                lineHeight: 1.6,
+                fontFamily: "'IBM Plex Mono', monospace",
+              }}
+            >
+              <code>{widget.embed_script}</code>
+            </pre>
+          </div>
+        ) : (
+          <div className="rounded-[20px] border border-[#e6e6e3] bg-white p-4">
+            <p className="text-sm font-semibold text-[#111110]">Embed code appears after the first save</p>
+            <p className="mt-1 text-xs leading-5 text-[#9a9a94]">Save from the top bar, then come back to Publish. Paste the script once, just before &lt;/body&gt;, on every page where the widget should appear.</p>
+          </div>
+        )}
+        <TestGuide />
+      </div>
+    );
+    return (
+      <div className="rounded-[20px] border border-[#e6e6e3] bg-white p-5">
+        <p className="text-sm font-bold text-[#111110]">Your chatbot flow</p>
+        <p className="mt-1 text-xs leading-5 text-[#6f6f6a]">Click any node on the canvas, or in the list on the left, to edit it. The flow runs top to bottom: welcome, AI answer from your documents, suggested questions, then fallback when the bot does not know.</p>
+        <ul className="mt-4 space-y-2.5">
+          {FLOW_NODES.filter((n) => n.id !== "start" && n.id !== "end").map((n) => (
+            <li key={n.id}>
+              <button type="button" onClick={() => selectFlow(n.id)} className="flex w-full items-center gap-2.5 rounded-[14px] border border-[#e6e6e3] px-3 py-2.5 text-left transition hover:bg-[#f4f4f2]">
+                <n.icon size={15} style={{ color: "#6f6f6a" }} />
+                <span>
+                  <span className="block text-[13px] font-semibold text-[#111110]">{n.label}</span>
+                  <span className="block text-[11px] text-[#6f6f6a]">{n.hint}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
   return (
     <section className="rounded-[20px] border border-[#e6e6e3] bg-white p-4 sm:p-6">
       {/* Top bar: status and Save are always visible, never buried at the bottom. */}
@@ -610,6 +890,13 @@ export function WidgetEmbed({ userId }: Props) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-full border border-[#e6e6e3] bg-[#f4f4f2] p-1" role="group" aria-label="Builder mode">
+            {(["flow", "form"] as const).map((m) => (
+              <button key={m} type="button" onClick={() => setBuilderMode(m)} className="rounded-full px-3 py-1.5 text-xs font-semibold" style={{ background: builderMode === m ? "#232823" : "transparent", color: builderMode === m ? "#fff" : "#6f6f6a" }}>
+                {m === "flow" ? "Flow" : "Form"}
+              </button>
+            ))}
+          </div>
           <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer" }}>
             <div
               style={{ width: 36, height: 20, borderRadius: 999, background: form.is_enabled ? "var(--accent)" : "var(--surface-3)", border: "1px solid var(--border-default)", position: "relative", transition: "background 0.15s", cursor: "pointer" }}
@@ -639,6 +926,7 @@ export function WidgetEmbed({ userId }: Props) {
       )}
       {savedFlash && <div className="rounded-[16px] border border-[#137333]/30 bg-[#d8f3dc]/70 px-4 py-3 text-sm leading-6 text-[#137333] mb-5">Saved. Every embed updates at once, no code change needed on your site.</div>}
       {/* Mobile: Edit / Preview switch, so the preview is not a long scroll away. */}
+      {builderMode === "form" && (
       <div className="mb-5 flex gap-1 rounded-full border border-[#e6e6e3] bg-[#f4f4f2] p-1 xl:hidden" aria-label="Edit or preview">
         {(["edit", "preview"] as const).map((v) => (
           <button key={v} type="button" onClick={() => setMobileView(v)} className="flex-1 rounded-full py-2 text-xs font-semibold capitalize" style={{ background: mobileView === v ? "#232823" : "transparent", color: mobileView === v ? "#fff" : "var(--text-secondary)" }}>
@@ -646,21 +934,30 @@ export function WidgetEmbed({ userId }: Props) {
           </button>
         ))}
       </div>
+      )}
+      {builderMode === "form" && (
       <div className="grid gap-4 xl:grid-cols-[200px_minmax(0,1fr)_380px]">
-      {/* Left sub-nav, appearance-editor style: sections, not steps. */}
+      {/* Left sub-nav: clean sidebar items with icons, like a SaaS settings page. */}
       <nav className="hidden xl:block" aria-label="Builder sections">
-        <div className="sticky top-4 space-y-1">
-          {SECTIONS.map((s) => (
-            <button key={s.id} type="button" onClick={() => goSection(s.id)} aria-current={section === s.id ? "true" : undefined} className="flex w-full items-center gap-2.5 rounded-full px-3 py-2.5 text-left" style={{ background: section === s.id ? "#232823" : "transparent", color: section === s.id ? "#fff" : "var(--text-secondary)" }}>
-              <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold" style={{ background: sectionDone[s.id] ? "#137333" : section === s.id ? "#232823" : "rgba(17,17,16,0.10)", color: "#fff" }}>
-                {sectionDone[s.id] ? "✓" : s.n}
-              </span>
-              <span>
-                <span className="block text-xs font-bold">{s.label}</span>
-                <span className="mt-0.5 block text-[11px]" style={{ color: section === s.id ? "#a8a8a2" : "var(--text-tertiary)" }}>{s.hint}</span>
-              </span>
-            </button>
-          ))}
+        <div className="sticky top-4 space-y-1 rounded-[20px] border border-[#e6e6e3] bg-white p-2">
+          {SECTIONS.map((s) => {
+            const Icon = s.icon;
+            const active = section === s.id;
+            return (
+              <button key={s.id} type="button" onClick={() => goSection(s.id)} aria-current={active ? "true" : undefined} className="flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2.5 text-left transition-colors" style={{ background: active ? "#ececea" : "transparent" }}>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: active ? "#232823" : "#f4f4f2", color: active ? "#fff" : "#6f6f6a" }}>
+                  <Icon size={15} />
+                </span>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: active ? "#111110" : "#3a3a37" }}>
+                    {s.label}
+                    {sectionDone[s.id] && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#137333]" title="Section complete" />}
+                  </span>
+                  <span className="mt-0.5 block text-[11px] text-[#6f6f6a]">{s.hint}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </nav>
       <div className={`flex-col gap-3 ${mobileView === "preview" ? "hidden xl:flex" : "flex"}`}>
@@ -687,29 +984,43 @@ export function WidgetEmbed({ userId }: Props) {
               </div>
             </div>
           </div>
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="flex flex-wrap gap-2">
             {TEMPLATES.map((t) => (
               <button
                 key={t.name}
                 type="button"
                 onClick={() => applyTemplate(t)}
-                className="flex min-h-16 items-center gap-2 rounded-2xl border px-3 py-3 text-left text-xs font-semibold transition hover:bg-[#f4f4f2]"
-                style={{ borderColor: `${t.color}30`, background: `${t.color}10`, color: t.color }}
+                className="flex min-w-[128px] flex-1 items-center gap-2.5 rounded-2xl border border-[#e6e6e3] bg-white px-3 py-3 text-left transition hover:border-[#232823] hover:bg-[#f4f4f2]"
               >
-                <span style={{ width: 6, height: 6, borderRadius: "50%", background: t.color, flexShrink: 0 }} />
-                {t.name}
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: t.color, flexShrink: 0 }} />
+                <span className="whitespace-nowrap text-[13px] font-semibold text-[#111110]">{t.name}</span>
               </button>
             ))}
           </div>
         </div>
         <Section icon={Bot} title="General" description="Name, description, company, logo, and first message.">
-          <input className="h-11 w-full rounded-full border border-[#e6e6e3] bg-white px-4 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" aria-label="Widget title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Widget title" />
-          <textarea className="w-full rounded-[20px] border border-[#e6e6e3] bg-white px-4 py-3 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" value={form.bot_goal} onChange={(e) => setForm({ ...form, bot_goal: e.target.value })} rows={3} placeholder="Business goal - what should this bot accomplish?" style={{ resize: "none" }} />
-          <div className="grid gap-2 md:grid-cols-2">
-            <input className="h-11 w-full rounded-full border border-[#e6e6e3] bg-white px-4 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" aria-label="Company name" value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} placeholder="Company name" />
-            <input className="h-11 w-full rounded-full border border-[#e6e6e3] bg-white px-4 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" aria-label="Company support email" value={form.company_email} onChange={(e) => setForm({ ...form, company_email: e.target.value })} type="email" placeholder="Company support email" />
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#3a3a37]">Widget title</label>
+            <input className="h-11 w-full rounded-full border border-[#e6e6e3] bg-white px-4 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" aria-label="Widget title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Widget title" />
           </div>
-          <input className="h-11 w-full rounded-full border border-[#e6e6e3] bg-white px-4 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" aria-label="Company website" value={form.company_site} onChange={(e) => setForm({ ...form, company_site: e.target.value })} placeholder="Company website (optional)" />
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#3a3a37]">Business goal</label>
+            <textarea className="w-full rounded-[20px] border border-[#e6e6e3] bg-white px-4 py-3 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" value={form.bot_goal} onChange={(e) => setForm({ ...form, bot_goal: e.target.value })} rows={3} placeholder="What should this bot accomplish?" style={{ resize: "none" }} />
+          </div>
+          <div className="grid gap-2 md:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#3a3a37]">Company name</label>
+              <input className="h-11 w-full rounded-full border border-[#e6e6e3] bg-white px-4 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" aria-label="Company name" value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} placeholder="Company name" />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#3a3a37]">Support email</label>
+              <input className="h-11 w-full rounded-full border border-[#e6e6e3] bg-white px-4 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" aria-label="Company support email" value={form.company_email} onChange={(e) => setForm({ ...form, company_email: e.target.value })} type="email" placeholder="Company support email" />
+            </div>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#3a3a37]">Company website</label>
+            <input className="h-11 w-full rounded-full border border-[#e6e6e3] bg-white px-4 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" aria-label="Company website" value={form.company_site} onChange={(e) => setForm({ ...form, company_site: e.target.value })} placeholder="Company website (optional)" />
+          </div>
           {/* Logo */}
           <div className="rounded-2xl border border-[#e6e6e3] bg-[#f4f4f2] p-3">
             <input
@@ -802,7 +1113,10 @@ export function WidgetEmbed({ userId }: Props) {
               </div>
             </div>
           </div>
-          <textarea className="w-full rounded-[20px] border border-[#e6e6e3] bg-white px-4 py-3 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" aria-label="Welcome message" value={form.welcome_message} onChange={(e) => setForm({ ...form, welcome_message: e.target.value })} rows={2} placeholder="Welcome message" style={{ resize: "none" }} />
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#3a3a37]">Welcome message</label>
+            <textarea className="w-full rounded-[20px] border border-[#e6e6e3] bg-white px-4 py-3 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" aria-label="Welcome message" value={form.welcome_message} onChange={(e) => setForm({ ...form, welcome_message: e.target.value })} rows={2} placeholder="Welcome message" style={{ resize: "none" }} />
+          </div>
           <div>
             <div className="mb-1 flex items-center justify-between gap-2">
               <label className="text-xs font-semibold text-[#3a3a37]">Suggested questions</label>
@@ -1044,7 +1358,58 @@ export function WidgetEmbed({ userId }: Props) {
       <div className={`flex-col gap-4 xl:sticky xl:top-4 xl:self-start ${mobileView === "edit" ? "hidden xl:flex" : "flex"}`}>
         <WidgetPreview form={form} />
       </div>
-      </div>
+      </div>)}
+      {builderMode === "flow" && (
+      <div className="grid gap-4 xl:grid-cols-[200px_minmax(0,1fr)_380px]">
+        <nav className="hidden xl:block" aria-label="Flow nodes and design">
+          <div className="sticky top-4 space-y-1 rounded-[20px] border border-[#e6e6e3] bg-white p-2">
+            <p className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9a9a94]">Flow</p>
+            {FLOW_NODES.map((n) => {
+              const active = flowSelection === n.id;
+              return (
+                <button key={n.id} type="button" onClick={() => selectFlow(n.id)} aria-current={active ? "true" : undefined} className="flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2.5 text-left transition-colors" style={{ background: active ? "#ececea" : "transparent" }}>
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: active ? "#232823" : "#f4f4f2", color: active ? "#fff" : "#6f6f6a" }}>
+                    <n.icon size={15} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-semibold" style={{ color: active ? "#111110" : "#3a3a37" }}>{n.label}</span>
+                    <span className="mt-0.5 block text-[11px] text-[#6f6f6a]">{n.hint}</span>
+                  </span>
+                </button>
+              );
+            })}
+            <p className="px-2.5 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9a9a94]">Design</p>
+            {DESIGN_ITEMS.map((n) => {
+              const active = flowSelection === n.id;
+              return (
+                <button key={n.id} type="button" onClick={() => selectFlow(n.id)} aria-current={active ? "true" : undefined} className="flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2.5 text-left transition-colors" style={{ background: active ? "#ececea" : "transparent" }}>
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: active ? "#232823" : "#f4f4f2", color: active ? "#fff" : "#6f6f6a" }}>
+                    <n.icon size={15} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-semibold" style={{ color: active ? "#111110" : "#3a3a37" }}>{n.label}</span>
+                    <span className="mt-0.5 block text-[11px] text-[#6f6f6a]">{n.hint}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+        <div className="min-w-0">
+          <FlowBuilder form={form} selection={flowSelection} onSelect={selectFlow} />
+          <p className="mt-2 text-xs text-[#6f6f6a]">Drag nodes to rearrange them. Click a node to edit it on the right.</p>
+        </div>
+        <div className="flex flex-col gap-3 xl:sticky xl:top-4 xl:self-start">
+          <div className="flex gap-1 rounded-full border border-[#e6e6e3] bg-[#f4f4f2] p-1" role="tablist" aria-label="Edit or preview">
+            {(["edit", "preview"] as const).map((t) => (
+              <button key={t} type="button" onClick={() => setFlowTab(t)} className="flex-1 rounded-full py-2 text-xs font-semibold capitalize" style={{ background: flowTab === t ? "#232823" : "transparent", color: flowTab === t ? "#fff" : "var(--text-secondary)" }}>
+                {t === "edit" ? "Edit" : "Preview"}
+              </button>
+            ))}
+          </div>
+          {flowTab === "edit" ? renderFlowInspector() : <WidgetPreview form={form} />}
+        </div>
+      </div>)}
     </section>
   );
 }
