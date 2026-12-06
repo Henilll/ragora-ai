@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300;1,9..40,400&family=DM+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -51,7 +51,7 @@ html {
 html, body {
   min-height: 100%;
   background: var(--ink);
-  font-family: 'DM Sans', system-ui, sans-serif;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -62,7 +62,7 @@ body {
 }
 
 code, pre, .mono {
-  font-family: 'DM Mono', 'Fira Code', monospace;
+  font-family: 'IBM Plex Mono', 'Fira Code', monospace;
 }
 
 button, input, textarea, select {
@@ -354,55 +354,132 @@ select.inp option, select.auth-input option {
 }
 
 /* ── Ragora v3 utilities ── */
-.rag3-eyebrow { font-family: 'DM Mono', monospace; font-size: 0.6875rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); font-weight: 500; }
+.rag3-eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 0.6875rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); font-weight: 500; }
 .rag3-accent-bar { border-left: 3px solid var(--accent); }
 .rag3-flat-shadow { box-shadow: 0 12px 32px rgba(0,0,0,0.28); }
 @media (prefers-reduced-motion: reduce) {
   .fade-up, .fade-up-d1, .fade-up-d2, .fade-up-d3, .fade-up-d4 { animation: none; }
 }
 
-/* ── 21st.dev landing pack (appended 2026-11-15) ── */
-/* Marquee: capability pills strip. */
-@keyframes marquee-scroll {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-.marquee-track {
-  animation: marquee-scroll 36s linear infinite;
-}
-.marquee-track:hover {
-  animation-play-state: paused;
+/* ────────────────────────────
+   App shell theme - ChatBot system (navy #0B1B3A + blue #0156F9 + white).
+   Scoped under .app-shell so the landing page keeps its own styling and
+   the shared tokens above stay untouched. Every var()-based surface
+   inside dashboard / admin / auth follows these values automatically.
+   ──────────────────────────── */
+.app-shell {
+  color-scheme: light;
+  background: #ffffff;
+  color: #0a0a0a;
+
+  --ink: #ffffff;
+  --surface-0: #ffffff;
+  --surface-1: #ffffff;
+  --surface-2: #f5f8fe;
+  --surface-3: #edf1f8;
+  --paper: #0b1b3a;
+
+  --border-subtle: #e7ecf4;
+  --border-default: #e1e7f0;
+  --border-strong: #c9d4e8;
+
+  --accent: #0156f9;
+  --accent-light: #0156f9;
+  --accent-dim: rgba(1, 86, 249, 0.08);
+  --accent-glow: rgba(1, 86, 249, 0);
+
+  --success: #1e7a3c;
+  --warning: #8a5e0b;
+  --danger: #b3261e;
+  --muted: #5b6472;
+
+  --text-primary: #0a0a0a;
+  --text-secondary: #39424f;
+  --text-tertiary: #7a8494;
 }
 
-/* Animated beam: orange dash flowing along the SVG path. */
-@keyframes beam-dash {
-  to { stroke-dashoffset: -24; }
+.app-shell ::-webkit-scrollbar-thumb { background: rgba(11, 27, 58, 0.15); }
+.app-shell ::-webkit-scrollbar-thumb:hover { background: rgba(11, 27, 58, 0.28); }
+.app-shell ::selection { background: rgba(1, 86, 249, 0.15); color: #0156f9; }
+.app-shell :focus-visible { outline-color: #0156f9; }
+
+.app-shell .premium-shell { background: #ffffff; }
+.app-shell .glass { background: #ffffff; border: 1px solid #e1e7f0; box-shadow: 0 12px 32px rgba(11, 27, 58, 0.08); }
+.app-shell .hairline { border-color: #e1e7f0; }
+
+.app-shell .card {
+  background: #ffffff;
+  border: 1px solid #e1e7f0;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(11, 27, 58, 0.08);
 }
-.animate-beam {
-  animation: beam-dash 1.2s linear infinite;
+.app-shell .card-sm {
+  background: #f8faff;
+  border: 1px solid #e7ecf4;
+  border-radius: 10px;
 }
 
-/* Shimmer button: white sweep across the orange CTA on hover. */
-.shimmer-sweep {
-  transform: translateX(-150%);
-  background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.35) 50%, transparent 60%);
+.app-shell .btn-accent { background: #0156f9; border-radius: 10px; }
+.app-shell .btn-accent:hover:not(:disabled) { background: #0143c4; }
+
+.app-shell .btn-ghost {
+  background: #ffffff;
+  color: #0b1b3a;
+  border: 1px solid #c9d4e8;
 }
-.shimmer-button:hover .shimmer-sweep {
-  animation: shimmer-sweep 0.9s ease forwards;
-}
-@keyframes shimmer-sweep {
-  from { transform: translateX(-150%); }
-  to { transform: translateX(150%); }
+.app-shell .btn-ghost:hover:not(:disabled) {
+  border-color: #c9d4e8;
+  color: #0a0a0a;
+  background: #f5f8fe;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .marquee-track,
-  .animate-beam,
-  .shimmer-button:hover .shimmer-sweep {
-    animation: none;
-  }
-  .shimmer-sweep {
-    transform: none;
-    opacity: 0;
-  }
+.app-shell .inp {
+  background: #ffffff;
+  border: 1px solid #c9d4e8;
+  color: #0a0a0a;
 }
+.app-shell .inp:focus { border-color: #0156f9; box-shadow: 0 0 0 3px rgba(1, 86, 249, 0.12); }
+.app-shell .inp::placeholder { color: #9aa3b2; }
+
+.app-shell .badge { background: #f5f8fe; color: #39424f; border: 1px solid #d5ddef; }
+.app-shell .badge-accent { background: #eaf1fe; color: #0156f9; border-color: #b9cffd; }
+.app-shell .badge-success { background: #e5f4ea; color: #1e7a3c; border-color: #bfe3cc; }
+
+.app-shell .nav-item { color: #39424f; }
+.app-shell .nav-item:hover { background: #edf1f8; color: #0a0a0a; }
+.app-shell .nav-item.active { background: #eaf1fe; color: #0156f9; }
+.app-shell .nav-item.active svg { color: #0156f9; }
+
+.app-shell .field-label { color: #39424f; }
+
+.app-shell .notice-error {
+  border: 1px solid rgba(179, 38, 30, 0.35);
+  background: rgba(179, 38, 30, 0.07);
+  color: #b3261e;
+}
+.app-shell .notice-success {
+  border: 1px solid rgba(30, 122, 60, 0.35);
+  background: rgba(30, 122, 60, 0.07);
+  color: #1e7a3c;
+}
+
+.app-shell .auth-input {
+  background: #ffffff;
+  border: 1px solid #c9d4e8;
+  color: #0a0a0a;
+}
+.app-shell .auth-input:focus {
+  border-color: #0156f9;
+  box-shadow: 0 0 0 4px rgba(1, 86, 249, 0.12);
+  background: #ffffff;
+}
+.app-shell .auth-input::placeholder { color: #9aa3b2; }
+
+.app-shell select.inp option, .app-shell select.auth-input option {
+  background: #ffffff;
+  color: #0a0a0a;
+}
+
+.app-shell .skeleton { background: #edf1f8; }
+
+.app-shell .metric-card:hover { border-color: #c9d4e8; }

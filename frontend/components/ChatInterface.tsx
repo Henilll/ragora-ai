@@ -74,7 +74,7 @@ export function ChatInterface({ userId, messages, documents, onMessagesChange, o
     <section className="relative" style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
       {/* Header */}
       <div
-        className="relative z-10 border-b border-white/10 bg-[#0C0E11] px-5 py-4"
+        className="relative z-10 border-b border-[#E1E7F0] bg-white px-5 py-4"
         style={{ flexShrink: 0 }}
       >
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4">
@@ -84,9 +84,9 @@ export function ChatInterface({ userId, messages, documents, onMessagesChange, o
               width: 34,
               height: 34,
               borderRadius: 8,
-              background: "#fff",
-              color: "#080b14",
-              border: "1px solid rgba(255,255,255,0.2)",
+              background: "#0B1B3A",
+              color: "#fff",
+              border: "1px solid #0B1B3A",
               display: "grid",
               placeItems: "center",
             }}
@@ -94,17 +94,17 @@ export function ChatInterface({ userId, messages, documents, onMessagesChange, o
             <Bot size={16} />
           </div>
           <div>
-            <p className="text-sm font-semibold text-white">Ragora Playground</p>
+            <p className="text-sm font-semibold text-[#0A0A0A]">Ragora Playground</p>
             <p className="text-xs text-slate-500">Answers scoped to {userId}&apos;s uploaded documents</p>
           </div>
         </div>
         <div className="hidden items-center gap-2 sm:flex">
           {processingDocuments.length > 0 && (
-            <span className="rounded-full border border-amber-300/20 bg-amber-300/10 px-3 py-1 text-xs font-semibold text-amber-100">
+            <span className="rounded-full border border-[#F0D9A8] bg-[#FDF0DC] px-3 py-1 text-xs font-semibold text-[#8A5E0B]">
               {processingDocuments.length} processing
             </span>
           )}
-          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-slate-300">
+          <span className="rounded-full border border-[#E1E7F0] bg-[#F5F8FE] px-3 py-1 text-xs font-semibold text-[#39424F]">
             {readyDocuments.length} active {readyDocuments.length === 1 ? "file" : "files"}
           </span>
         </div>
@@ -120,11 +120,11 @@ export function ChatInterface({ userId, messages, documents, onMessagesChange, o
               animate={{ opacity: 1, y: 0 }}
               className="card rounded-xl p-6 text-center sm:p-8"
             >
-              <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-xl bg-white text-slate-950">
+              <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-xl bg-[#0B1B3A] text-white">
                 <Sparkles size={20} />
               </div>
-              <p className="text-lg font-semibold text-white">Test your knowledge assistant</p>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">
+              <p className="text-lg font-semibold text-[#0A0A0A]">Test your knowledge assistant</p>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#5B6472]">
                 {readyDocuments.length > 0
                   ? "Your uploaded files are attached to this workspace. Ask realistic buyer, support, or internal questions and verify grounded answers."
                   : "Upload a PDF from the sidebar and Ragora will automatically attach it to this workspace."}
@@ -132,7 +132,7 @@ export function ChatInterface({ userId, messages, documents, onMessagesChange, o
               {readyDocuments.length > 0 && (
                 <div className="mx-auto mt-5 flex max-w-xl flex-wrap justify-center gap-2">
                   {readyDocuments.slice(0, 5).map((document) => (
-                    <span key={document.id} className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300">
+                    <span key={document.id} className="rounded-full border border-[#E1E7F0] bg-[#F5F8FE] px-3 py-1 text-xs font-medium text-[#39424F]">
                       {document.file_name}
                     </span>
                   ))}
@@ -144,7 +144,7 @@ export function ChatInterface({ userId, messages, documents, onMessagesChange, o
                     key={suggestion}
                     type="button"
                     onClick={() => setInput(suggestion)}
-                    className="rounded-lg border border-white/10 bg-white/[0.045] px-3 py-3 text-left text-xs leading-5 text-slate-300 transition hover:border-white/20 hover:bg-white/[0.075]"
+                    className="rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-3 py-3 text-left text-xs leading-5 text-[#39424F] transition hover:border-[#C9D4E8] hover:bg-[#F5F8FE]"
                   >
                     {suggestion}
                   </button>
@@ -183,7 +183,7 @@ export function ChatInterface({ userId, messages, documents, onMessagesChange, o
                   </div>
                 )}
                 <div
-                  className={message.role === "bot" ? "shadow-[0_20px_70px_rgba(0,0,0,0.20)]" : ""}
+                  className={message.role === "bot" ? "shadow-[0_12px_32px_rgba(11,27,58,0.08)]" : ""}
                   style={{
                     maxWidth: "78%",
                     padding: "0.75rem 1rem",
@@ -237,12 +237,12 @@ export function ChatInterface({ userId, messages, documents, onMessagesChange, o
 
       {/* Input */}
       <div
-        className="relative z-10 border-t border-white/10 bg-[#0C0E11] px-5 py-4"
+        className="relative z-10 border-t border-[#E1E7F0] bg-white px-5 py-4"
         style={{ flexShrink: 0 }}
       >
         <form
           onSubmit={handleSubmit}
-          className="rounded-xl border border-white/10 bg-white/[0.045] p-2 shadow-[0_20px_80px_rgba(0,0,0,0.28)]"
+          className="rounded-xl border border-[#D5DDEF] bg-white p-2 shadow-[0_12px_32px_rgba(11,27,58,0.08)]"
           style={{ maxWidth: 820, margin: "0 auto", display: "flex", gap: "0.625rem", alignItems: "flex-end" }}
         >
           <textarea

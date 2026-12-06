@@ -83,7 +83,7 @@ function PasswordStrength({ password }: { password: string }) {
     <div className="mt-3">
       <div className="grid grid-cols-4 gap-1.5" aria-hidden>
         {[0, 1, 2, 3].map((step) => (
-          <span key={step} className="h-1.5 rounded-full" style={{ background: step < score ? "#E8490F" : "var(--surface-3)" }} />
+          <span key={step} className="h-1.5 rounded-full" style={{ background: step < score ? "#0156F9" : "var(--surface-3)" }} />
         ))}
       </div>
       <p className="mt-2 text-xs text-slate-500">{labels[score]}. 8+ characters, with a capital, a number and a symbol, is strongest.</p>
@@ -97,7 +97,7 @@ function AuthProviderButton({ children, onSelect, disabled = false }: { children
       type="button"
       onClick={onSelect}
       disabled={disabled}
-      className="btn-ghost flex h-11 w-full items-center justify-center gap-2 font-semibold text-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
+      className="btn-ghost flex h-11 w-full items-center justify-center gap-2 font-semibold disabled:cursor-not-allowed disabled:opacity-45"
     >
       {children}
     </button>
@@ -196,9 +196,9 @@ export function AuthPanel({ mode }: AuthPanelProps) {
   }
 
   return (
-    <main className="premium-shell min-h-screen lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <main className="app-shell premium-shell min-h-screen lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       {/* Left: brand panel, desktop only. Flat ink, no mesh, no gradient. */}
-      <aside className="hidden flex-col justify-between border-r border-white/10 bg-[#0C0E11] px-10 py-10 lg:flex">
+      <aside className="hidden flex-col justify-between border-r border-[#0B1B3A] bg-[#0B1B3A] px-10 py-10 lg:flex">
         <Link href="/" className="flex items-center gap-3 text-base font-bold text-white">
           <LogoMark />
           Ragora
@@ -208,29 +208,29 @@ export function AuthPanel({ mode }: AuthPanelProps) {
           <h1 className="max-w-md text-4xl font-semibold leading-tight tracking-tight text-white">
             Answers from your own documents. Nothing invented.
           </h1>
-          <p className="mt-4 max-w-md text-sm leading-6 text-slate-400">
+          <p className="mt-4 max-w-md text-sm leading-6 text-[#B9C6E4]">
             When Ragora does not know, it says so. Sources, feedback and unanswered
             questions stay visible in the dashboard, so coverage improves instead of being guessed.
           </p>
           <ol className="mt-10 space-y-6">
             {STEPS.map((step) => (
               <li key={step.n} className="flex gap-4">
-                <span className="font-mono text-sm font-semibold text-[#FF6B2C]">{step.n}</span>
+                <span className="font-mono text-sm font-semibold text-[#7FA6FF]">{step.n}</span>
                 <div>
                   <p className="text-sm font-semibold text-white">{step.title}</p>
-                  <p className="mt-1 text-sm leading-5 text-slate-400">{step.text}</p>
+                  <p className="mt-1 text-sm leading-5 text-[#B9C6E4]">{step.text}</p>
                 </div>
               </li>
             ))}
           </ol>
         </div>
-        <p className="text-xs text-slate-500">Built by Henil Bhavsar, AI Engineer.</p>
+        <p className="text-xs text-[#8FA3CC]">Built by Henil Bhavsar, AI Engineer.</p>
       </aside>
 
       {/* Right: form */}
       <div className="grid place-items-center px-4 py-10">
         <div className="w-full max-w-md">
-          <Link href="/" className="mb-8 flex items-center justify-center gap-3 text-base font-bold text-white lg:hidden">
+          <Link href="/" className="mb-8 flex items-center justify-center gap-3 text-base font-bold text-[#0A0A0A] lg:hidden">
             <LogoMark />
             Ragora
           </Link>
@@ -242,8 +242,8 @@ export function AuthPanel({ mode }: AuthPanelProps) {
             className="card p-5 sm:p-7"
           >
             <div className="mb-6">
-              <h1 className="text-2xl font-semibold tracking-tight text-white">{copy.title}</h1>
-              <p className="mt-2 text-sm leading-6 text-slate-400">{copy.description}</p>
+              <h1 className="text-2xl font-semibold tracking-tight text-[#0A0A0A]">{copy.title}</h1>
+              <p className="mt-2 text-sm leading-6 text-[#5B6472]">{copy.description}</p>
             </div>
 
             {isAuthMode && (
@@ -259,9 +259,9 @@ export function AuthPanel({ mode }: AuthPanelProps) {
                   </AuthProviderButton>
                 </div>
                 <div className="my-5 flex items-center gap-3 text-xs uppercase text-slate-500">
-                  <span className="h-px flex-1 bg-white/10" />
+                  <span className="h-px flex-1 bg-[#E1E7F0]" />
                   or with email
-                  <span className="h-px flex-1 bg-white/10" />
+                  <span className="h-px flex-1 bg-[#E1E7F0]" />
                 </div>
               </>
             )}
@@ -284,8 +284,8 @@ export function AuthPanel({ mode }: AuthPanelProps) {
               {showPasswordField && (
                 <label className="block">
                   <div className="mb-2 flex items-center justify-between gap-3">
-                    <span className="text-sm font-semibold text-slate-300">Password</span>
-                    {mode === "login" && <Link className="text-xs font-semibold text-[#FF6B2C] hover:text-white" href="/forgot-password">Forgot?</Link>}
+                    <span className="text-sm font-semibold text-[#39424F]">Password</span>
+                    {mode === "login" && <Link className="text-xs font-semibold text-[#0156F9] hover:text-[#0143C4]" href="/forgot-password">Forgot?</Link>}
                   </div>
                   <span className="relative block">
                     <input
@@ -301,7 +301,7 @@ export function AuthPanel({ mode }: AuthPanelProps) {
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={showPassword ? "Hide password" : "Show password"}
-                      className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-slate-400 hover:text-white"
+                      className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-[#5B6472] hover:text-[#0A0A0A]"
                     >
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
@@ -311,7 +311,7 @@ export function AuthPanel({ mode }: AuthPanelProps) {
               )}
 
               {mode === "verify" && (
-                <ol className="space-y-3 rounded-lg border border-white/10 bg-white/[0.04] px-4 py-4 text-sm leading-6 text-slate-300">
+                <ol className="space-y-3 rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-4 py-4 text-sm leading-6 text-[#39424F]">
                   <li>1. Open the confirmation email in your inbox.</li>
                   <li>2. Tap the confirmation link.</li>
                   <li>3. Come back here and sign in.</li>
@@ -330,32 +330,32 @@ export function AuthPanel({ mode }: AuthPanelProps) {
               </div>
             )}
 
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-sm text-slate-400">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-sm text-[#5B6472]">
               {mode === "login" && (
                 <>
                   <span>Need an account?</span>
-                  <Link className="font-semibold text-[#FF6B2C] hover:text-white" href="/signup">Sign up</Link>
+                  <Link className="font-semibold text-[#0156F9] hover:text-[#0143C4]" href="/signup">Sign up</Link>
                 </>
               )}
               {mode === "signup" && (
                 <>
                   <span>Already registered?</span>
-                  <Link className="font-semibold text-[#FF6B2C] hover:text-white" href="/login">Log in</Link>
+                  <Link className="font-semibold text-[#0156F9] hover:text-[#0143C4]" href="/login">Log in</Link>
                 </>
               )}
-              {(mode === "forgot" || mode === "reset" || mode === "verify") && <Link className="font-semibold text-[#FF6B2C] hover:text-white" href="/login">Back to login</Link>}
+              {(mode === "forgot" || mode === "reset" || mode === "verify") && <Link className="font-semibold text-[#0156F9] hover:text-[#0143C4]" href="/login">Back to login</Link>}
             </div>
           </motion.section>
 
           <p className="mt-6 text-center text-xs leading-5 text-slate-500">
-            <Link href="/" className="hover:text-slate-300">Back to home</Link>
+            <Link href="/" className="hover:text-[#0A0A0A]">Back to home</Link>
             <span className="mx-2" aria-hidden>·</span>
             <span>Your documents stay in your workspace.</span>
           </p>
           {mode === "signup" && (
             <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
               <CheckCircle2 size={13} className="text-[#5EC99A]" />
-              Starter plan is free. No card asked for on this page.
+              No card asked for on this page.
             </p>
           )}
         </div>

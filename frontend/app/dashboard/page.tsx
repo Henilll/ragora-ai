@@ -11,19 +11,23 @@ import {
   ChevronDown,
   CircleAlert,
   FileStack,
+  FileText,
+  Home,
+  Inbox,
   LogOut,
   MessageCircle,
+  Play,
   Rocket,
   ShieldCheck,
   UploadCloud,
 } from "lucide-react";
 import { AnalyticsPanel } from "@/components/AnalyticsPanel";
+import { AppShell, type RailItem } from "@/components/AppShell";
 import { ChatInterface } from "@/components/ChatInterface";
 import { DocumentList } from "@/components/DocumentList";
 import { FileUpload } from "@/components/FileUpload";
 import { WidgetEmbed } from "@/components/WidgetEmbed";
 import { WidgetHistoryPanel } from "@/components/WidgetHistoryPanel";
-import { RagoraLogo, RagoraMark } from "@/components/RagoraLogo";
 import type { ChatMessage, DocumentItem, WidgetAnalytics, WidgetHistory } from "@/lib/api";
 import { deleteDocument, getAnalytics, getDocuments, getHistory, getWidgetHistory, retryDocumentEmbedding, widgetHistoryExportUrl } from "@/lib/api";
 import { clearSession, getSession } from "@/lib/auth";
@@ -46,13 +50,13 @@ function StatCard({ icon: Icon, label, value, detail }: { icon: typeof BarChart3
   return (
     <div className="card p-4">
       <div className="mb-3 flex items-center justify-between">
-        <div className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/[0.06]">
+        <div className="grid h-9 w-9 place-items-center rounded-lg border border-[#E1E7F0] bg-[#F5F8FE]">
           <Icon size={16} style={{ color: "var(--accent-light)" }} />
         </div>
       </div>
-      <p className="text-2xl font-semibold tracking-tight text-white">{value}</p>
+      <p className="text-2xl font-semibold tracking-tight text-[#0A0A0A]">{value}</p>
       <p className="mt-1 text-xs font-semibold uppercase tracking-[0.04em] text-slate-500">{label}</p>
-      <p className="mt-2 text-xs leading-5 text-slate-400">{detail}</p>
+      <p className="mt-2 text-xs leading-5 text-[#5B6472]">{detail}</p>
     </div>
   );
 }
@@ -72,6 +76,23 @@ export default function DashboardPage() {
   const currentView = NAV_ITEMS.find((n) => n.id === activeView) ?? NAV_ITEMS[0];
   // Issue #18: drives the polling effect below.
   const hasProcessing = documents.some((d) => d.status === "processing");
+  const [railActive, setRailActive] = useState("overview");
+
+  function scrollToSection(id: string) {
+    setActiveView("overview");
+    setRailActive(id);
+    window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+  }
+
+  const railItems: RailItem[] = [
+    { key: "overview", label: "Overview", icon: Home, onClick: () => { setActiveView("overview"); setRailActive("overview"); } },
+    { key: "builder", label: "Builder", icon: MessageCircle, onClick: () => { setActiveView("builder"); setRailActive("builder"); } },
+    { key: "sources", label: "Sources", icon: FileText, onClick: () => { setActiveView("overview"); setRailActive("sources"); setShowSources(true); } },
+    { key: "playground", label: "Playground", icon: Play, onClick: () => { setActiveView("playground"); setRailActive("playground"); } },
+    { key: "analytics", label: "Analytics", icon: BarChart3, onClick: () => scrollToSection("analytics") },
+    { key: "sessions", label: "Live sessions", icon: Inbox, onClick: () => scrollToSection("live-sessions") },
+    ...(isAdmin ? [{ key: "admin", label: "Admin", icon: ShieldCheck, href: "/admin" } as RailItem] : []),
+  ];
 
   useEffect(() => {
     const session = getSession();
@@ -143,7 +164,7 @@ export default function DashboardPage() {
 
   if (!isReady || !userId) {
     return (
-      <div className="premium-shell grid min-h-screen place-items-center px-4">
+      <div className="app-shell premium-shell grid min-h-screen place-items-center px-4">
         <div className="w-full max-w-sm space-y-3">
           <div className="skeleton h-10 w-full" />
           <div className="skeleton h-40 w-full" />
@@ -158,26 +179,6 @@ export default function DashboardPage() {
   const failedDocs = documents.filter((d) => d.status === "failed").length;
   const initials = userId.slice(0, 2).toUpperCase();
 
-  const navButtons = NAV_ITEMS.map((item) => {
-    const Icon = item.icon;
-    const active = activeView === item.id;
-    return (
-      <button
-        key={item.id}
-        type="button"
-        onClick={() => setActiveView(item.id)}
-        aria-current={active ? "page" : undefined}
-        className={`nav-item ${active ? "active" : ""}`}
-      >
-        <Icon size={15} />
-        <span className="flex-1">
-          <span className="block">{item.label}</span>
-          <span className="mt-0.5 hidden text-[11px] font-normal leading-4 text-slate-500 xl:block">{item.description}</span>
-        </span>
-      </button>
-    );
-  });
-
   const sourcesBlock = (
     <div className="flex flex-col gap-3">
       <FileUpload userId={userId} onUploaded={() => refreshAll(userId)} />
@@ -186,29 +187,28 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="premium-shell flex h-screen overflow-hidden">
-      {/* Sidebar: from lg up, so a laptop sees sources without scrolling past content. */}
-      <aside className="hidden w-[280px] shrink-0 flex-col overflow-y-auto border-r border-white/10 bg-[#0C0E11] px-4 py-5 lg:flex">
-        <div className="mb-6 flex items-center gap-2.5">
-          <RagoraLogo size={36} />
-          <div className="min-w-0">
-            <p className="truncate text-xs text-slate-500" title={userId}>{userId}</p>
-          </div>
-        </div>
-
-        <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Console</p>
-        <nav className="mb-6 flex flex-col gap-0.5" aria-label="Dashboard sections">{navButtons}</nav>
-
-        {isAdmin && (
-          <Link href="/admin" className="btn-ghost mb-6 flex h-10 items-center justify-center gap-2 font-semibold text-slate-200">
-            <ShieldCheck size={15} />
-            Admin panel
-          </Link>
-        )}
-
+    <AppShell
+      active={railActive}
+      items={railItems}
+      fillHeight
+      mobileActions={
+        <>
+          {isAdmin && (
+            <Link href="/admin" className="rounded-lg border border-[#0156F9]/30 bg-[#0156F9]/10 px-3 py-1.5 text-xs font-semibold text-[#0156F9]">Admin</Link>
+          )}
+          <button type="button" onClick={logout} className="btn-ghost grid h-9 w-9 place-items-center p-0" aria-label="Log out">
+            <LogOut size={14} />
+          </button>
+        </>
+      }
+    >
+      <div className="flex min-h-0 flex-1">
+      {/* Sources column: from lg up, so a laptop sees sources without scrolling past content. */}
+      <aside className="hidden w-[280px] shrink-0 flex-col overflow-y-auto border-r border-[#E1E7F0] bg-white px-4 py-5 lg:flex">
+        <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Sources</p>
         <div className="flex-1">{sourcesBlock}</div>
 
-        <div className="mt-6 border-t border-white/10 pt-4">
+        <div className="mt-6 border-t border-[#E7ECF4] pt-4">
           <button type="button" onClick={logout} className="nav-item">
             <LogOut size={14} />
             Sign out
@@ -218,24 +218,10 @@ export default function DashboardPage() {
 
       {/* Main */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Mobile header */}
-        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#0C0E11] px-4 lg:hidden">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <RagoraMark size={32} />
-          </div>
-          <div className="flex items-center gap-2">
-            {isAdmin && (
-              <Link href="/admin" className="rounded-lg border border-[#E8490F]/30 bg-[#E8490F]/10 px-3 py-1.5 text-xs font-semibold text-[#FF6B2C]">Admin</Link>
-            )}
-            <button type="button" onClick={logout} className="btn-ghost grid h-9 w-9 place-items-center p-0" aria-label="Log out">
-              <LogOut size={14} />
-            </button>
-          </div>
-        </header>
 
         {/* Mobile tabs + sources, one place, not repeated in every view */}
-        <div className="shrink-0 border-b border-white/10 bg-[#0C0E11] px-4 py-3 lg:hidden">
-          <div className="flex gap-1 rounded-lg border border-white/10 bg-white/[0.04] p-1" role="tablist" aria-label="Dashboard sections">
+        <div className="shrink-0 border-b border-[#E1E7F0] bg-white px-4 py-3 lg:hidden">
+          <div className="flex gap-1 rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] p-1" role="tablist" aria-label="Dashboard sections">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeView === item.id;
@@ -247,7 +233,7 @@ export default function DashboardPage() {
                   aria-selected={active}
                   onClick={() => setActiveView(item.id)}
                   className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md text-xs font-semibold"
-                  style={{ background: active ? "#fff" : "transparent", color: active ? "#0C0E11" : "var(--text-secondary)" }}
+                  style={{ background: active ? "#0B1B3A" : "transparent", color: active ? "#fff" : "var(--text-secondary)" }}
                 >
                   <Icon size={13} />
                   {item.label}
@@ -259,7 +245,7 @@ export default function DashboardPage() {
             type="button"
             onClick={() => setShowSources((v) => !v)}
             aria-expanded={showSources}
-            className="mt-3 flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2.5 text-left text-sm font-semibold text-slate-200"
+            className="mt-3 flex w-full items-center justify-between rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-3 py-2.5 text-left text-sm font-semibold text-[#0B1B3A]"
           >
             <span className="flex items-center gap-2">
               <UploadCloud size={15} />
@@ -271,18 +257,18 @@ export default function DashboardPage() {
         </div>
 
         {/* Desktop top bar */}
-        <header className="hidden h-[68px] shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-[#0C0E11] px-6 lg:flex">
+        <header className="hidden h-[68px] shrink-0 items-center justify-between gap-4 border-b border-[#E1E7F0] bg-white px-6 lg:flex">
           <div className="min-w-0">
-            <p className="truncate text-sm text-slate-400">
-              <span className="text-slate-500">Ragora Console / </span>
-              <span className="font-semibold text-slate-200">{currentView.label}</span>
+            <p className="truncate text-sm text-[#5B6472]">
+              <span className="text-[#7A8494]">Ragora Console / </span>
+              <span className="font-semibold text-[#0A0A0A]">{currentView.label}</span>
             </p>
-            <p className="truncate text-xs text-slate-500">{currentView.description}</p>
+            <p className="truncate text-xs text-[#7A8494]">{currentView.description}</p>
           </div>
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => refreshAll(userId)} className="btn-ghost h-9 px-3 font-semibold">Refresh</button>
-            <span className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-300">
-              <span className="grid h-6 w-6 place-items-center rounded-md bg-white/[0.07] text-[10px] font-bold text-[#FF6B2C]">{initials}</span>
+            <span className="flex items-center gap-2 rounded-full border border-[#E1E7F0] bg-[#F5F8FE] px-2.5 py-1 text-[11px] font-semibold text-[#39424F]">
+              <span className="grid h-6 w-6 place-items-center rounded-md bg-[#0156F9]/10 text-[10px] font-bold text-[#0156F9]">{initials}</span>
               {userId}
             </span>
           </div>
@@ -298,8 +284,8 @@ export default function DashboardPage() {
 
                   <section className="card p-5 sm:p-6">
                     <p className="rag3-eyebrow mb-2">Ragora console</p>
-                    <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Your knowledge, in one place</h1>
-                    <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
+                    <h1 className="text-2xl font-semibold tracking-tight text-[#0A0A0A] sm:text-3xl">Your knowledge, in one place</h1>
+                    <p className="mt-2 max-w-2xl text-sm leading-6 text-[#5B6472]">
                       Upload sources, test answers, then publish the widget. The numbers below are
                       your real workspace numbers, not demo totals.
                     </p>
@@ -308,7 +294,7 @@ export default function DashboardPage() {
                         <Rocket size={15} />
                         Open builder
                       </button>
-                      <button type="button" onClick={() => setActiveView("playground")} className="btn-ghost inline-flex h-10 items-center gap-2 px-4 font-semibold text-white">
+                      <button type="button" onClick={() => setActiveView("playground")} className="btn-ghost inline-flex h-10 items-center gap-2 px-4 font-semibold">
                         <MessageCircle size={15} />
                         Test answers
                       </button>
@@ -317,26 +303,26 @@ export default function DashboardPage() {
 
                   {/* Next steps: only real, checkable steps, no fake progress. */}
                   <section className="card p-5" aria-label="Next steps">
-                    <h2 className="text-sm font-semibold text-white">Next steps</h2>
+                    <h2 className="text-sm font-semibold text-[#0A0A0A]">Next steps</h2>
                     <ul className="mt-4 grid gap-3 sm:grid-cols-3">
                       <li className="flex items-start gap-2.5 text-sm">
                         {documents.length > 0 ? <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-[#5EC99A]" /> : <FileStack size={17} className="mt-0.5 shrink-0 text-slate-500" />}
-                        <span className="leading-5 text-slate-300">
-                          <strong className="text-white">Upload a source</strong><br />
+                        <span className="leading-5 text-[#39424F]">
+                          <strong className="text-[#0A0A0A]">Upload a source</strong><br />
                           {documents.length > 0 ? `${readyDocs} of ${documents.length} ready.` : "No documents yet. Upload from the sidebar."}
                         </span>
                       </li>
                       <li className="flex items-start gap-2.5 text-sm">
                         {messages.length > 0 ? <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-[#5EC99A]" /> : <MessageCircle size={17} className="mt-0.5 shrink-0 text-slate-500" />}
-                        <span className="leading-5 text-slate-300">
-                          <strong className="text-white">Test in playground</strong><br />
+                        <span className="leading-5 text-[#39424F]">
+                          <strong className="text-[#0A0A0A]">Test in playground</strong><br />
                           {messages.length > 0 ? "Playground history exists." : "Ask a question and check the answer."}
                         </span>
                       </li>
                       <li className="flex items-start gap-2.5 text-sm">
                         <Bot size={17} className="mt-0.5 shrink-0 text-slate-500" />
-                        <span className="leading-5 text-slate-300">
-                          <strong className="text-white">Publish the widget</strong><br />
+                        <span className="leading-5 text-[#39424F]">
+                          <strong className="text-[#0A0A0A]">Publish the widget</strong><br />
                           Copy the embed code from Builder and paste it on your site.
                         </span>
                       </li>
@@ -350,13 +336,13 @@ export default function DashboardPage() {
                     <StatCard icon={CircleAlert} label="Unanswered" value={analytics?.unanswered_count ?? 0} detail={analytics && analytics.unanswered_count > 0 ? "These questions need a new source document." : "No unanswered questions in this period."} />
                   </section>
 
-                  <section>
-                    <h2 className="mb-3 text-base font-semibold text-white">Analytics</h2>
+                  <section id="analytics" style={{ scrollMarginTop: 24 }}>
+                    <h2 className="mb-3 text-base font-semibold text-[#0A0A0A]">Analytics</h2>
                     <AnalyticsPanel analytics={analytics} />
                   </section>
 
-                  <section>
-                    <h2 className="mb-1 text-base font-semibold text-white">Live sessions</h2>
+                  <section id="live-sessions" style={{ scrollMarginTop: 24 }}>
+                    <h2 className="mb-1 text-base font-semibold text-[#0A0A0A]">Live sessions</h2>
                     <p className="mb-4 text-sm text-slate-500">Recent visitor conversations from your embedded widget.</p>
                     <WidgetHistoryPanel history={widgetHistory} onSearch={handleHistorySearch} exportCsvUrl={userId ? widgetHistoryExportUrl(userId, "csv") : undefined} exportJsonUrl={userId ? widgetHistoryExportUrl(userId, "json") : undefined} />
                   </section>
@@ -368,8 +354,8 @@ export default function DashboardPage() {
               <motion.div key="builder" {...viewMotion} transition={{ duration: 0.28, ease: "easeOut" }} className="p-4 sm:p-6">
                 <div className="card mb-5 p-5">
                   <p className="rag3-eyebrow">Step 1 - Look · Step 2 - Behaviour · Step 3 - Publish</p>
-                  <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white">Design a customer-facing assistant</h2>
-                  <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
+                  <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#0A0A0A]">Design a customer-facing assistant</h2>
+                  <p className="mt-2 max-w-2xl text-sm leading-6 text-[#5B6472]">
                     Tune brand, tone, instructions and install script in one place. The preview on
                     the right updates as you type, and saving does not change any embed code already on a site.
                   </p>
@@ -392,6 +378,7 @@ export default function DashboardPage() {
           </AnimatePresence>
         </div>
       </div>
-    </div>
+      </div>
+    </AppShell>
   );
 }

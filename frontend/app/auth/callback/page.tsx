@@ -27,10 +27,10 @@ function AuthCallbackInner() {
   }, [router, searchParams]);
 
   return (
-    <main className="premium-shell grid min-h-screen place-items-center px-4">
+    <main className="app-shell premium-shell grid min-h-screen place-items-center px-4">
       <div className="card flex w-full max-w-sm flex-col items-center p-8 text-center">
-        <Loader2 className="mb-4 h-7 w-7 animate-spin text-[#FF6B2C]" />
-        <p className="text-sm font-semibold text-white">{message}</p>
+        <Loader2 className="mb-4 h-7 w-7 animate-spin text-[#0156F9]" />
+        <p className="text-sm font-semibold text-[#0A0A0A]">{message}</p>
       </div>
     </main>
   );
@@ -39,10 +39,10 @@ function AuthCallbackInner() {
 export default function AuthCallbackPage() {
   return (
     <Suspense fallback={
-      <main className="premium-shell grid min-h-screen place-items-center px-4">
+      <main className="app-shell premium-shell grid min-h-screen place-items-center px-4">
         <div className="card flex w-full max-w-sm flex-col items-center p-8 text-center">
-          <Loader2 className="mb-4 h-7 w-7 animate-spin text-[#FF6B2C]" />
-          <p className="text-sm font-semibold text-white">Finishing secure sign in...</p>
+          <Loader2 className="mb-4 h-7 w-7 animate-spin text-[#0156F9]" />
+          <p className="text-sm font-semibold text-[#0A0A0A]">Finishing secure sign in...</p>
         </div>
       </main>
     }>

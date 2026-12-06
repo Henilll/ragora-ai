@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Database,
   Globe,
+  Home,
   KeyRound,
   Loader2,
   MapPin,
@@ -37,6 +38,7 @@ import {
 } from "@/lib/api";
 import { getSession } from "@/lib/auth";
 import { RagoraMark } from "@/components/RagoraLogo";
+import { AppShell, type RailItem } from "@/components/AppShell";
 
 type NewApiKeyForm = {
   service: "groq" | "mistral" | "gemini";
@@ -66,15 +68,15 @@ function Metric({
   return (
     <motion.div
       whileHover={{ y: -3 }}
-      className="rounded-xl border border-white/10 bg-white/[0.045] p-4 shadow-[0_22px_70px_rgba(0,0,0,0.22)]"
+      className="rounded-xl border border-[#E1E7F0] bg-white p-4 shadow-[0_12px_32px_rgba(11,27,58,0.08)]"
     >
       <div className="mb-4 flex items-center justify-between">
-        <div className="grid h-9 w-9 place-items-center rounded-lg bg-white text-slate-950">
+        <div className="grid h-9 w-9 place-items-center rounded-lg bg-[#0B1B3A] text-white">
           <Icon size={17} />
         </div>
         <span className="badge-success badge">Live data</span>
       </div>
-      <p className="text-2xl font-semibold text-white">{value}</p>
+      <p className="text-2xl font-semibold text-[#0A0A0A]">{value}</p>
       <p className="mt-1 text-xs font-semibold uppercase tracking-[0.04em] text-slate-500">{label}</p>
     </motion.div>
   );
@@ -173,14 +175,21 @@ export default function AdminPage() {
   const recentVisitors = visitors?.recent_visitors ?? [];
   const visibleVisitors = showAllVisitors ? recentVisitors : recentVisitors.slice(0, 5);
 
+  const railItems: RailItem[] = [
+    { key: "dashboard", label: "Dashboard", icon: Home, href: "/dashboard" },
+    { key: "site-visitors", label: "Site visitors", icon: Globe, href: "/admin/site-visitors" },
+    { key: "admin", label: "Admin", icon: ShieldCheck, href: "/admin" },
+  ];
+
   return (
-    <main className="premium-shell min-h-screen px-4 py-6 sm:px-6">
+    <AppShell active="admin" items={railItems}>
+    <main className="min-h-screen px-4 py-6 sm:px-6">
       <div className="relative mx-auto max-w-7xl">
         <header className="card mb-6 flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
-            <RagoraMark size={44} />
+            <RagoraMark size={44} variant="navy" />
             <div>
-              <p className="text-xl font-semibold tracking-tight text-white">Ragora Admin</p>
+              <p className="text-xl font-semibold tracking-tight text-[#0A0A0A]">Ragora Admin</p>
               <p className="mt-1 text-sm text-slate-500">
                 API key rotation, system load, users, and operations control.
               </p>
@@ -188,11 +197,11 @@ export default function AdminPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {session?.user.email && (
-              <span className="rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-xs text-slate-300">
+              <span className="rounded-full border border-[#E1E7F0] bg-[#F5F8FE] px-3 py-1.5 text-xs text-[#39424F]">
                 {session.user.email}
               </span>
             )}
-            <button onClick={refresh} className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.055] px-4 text-sm font-semibold text-white hover:bg-white/[0.085]">
+            <button onClick={refresh} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#C9D4E8] bg-white px-4 text-sm font-semibold text-[#0B1B3A] hover:bg-[#F5F8FE]">
               <RefreshCw size={15} />
               Refresh
             </button>
@@ -204,14 +213,14 @@ export default function AdminPage() {
         </header>
 
         {error && (
-          <div className="mb-5 rounded-xl border border-rose-300/20 bg-rose-300/10 px-4 py-3 text-sm text-rose-100">
+          <div className="mb-5 rounded-xl border border-[#B3261E]/30 bg-[#B3261E]/[0.07] px-4 py-3 text-sm text-[#B3261E]">
             {error}
           </div>
         )}
 
         {loading ? (
           <div className="grid min-h-[50vh] place-items-center">
-            <Loader2 className="h-8 w-8 animate-spin text-[#FF6B2C]" />
+            <Loader2 className="h-8 w-8 animate-spin text-[#0156F9]" />
           </div>
         ) : (
           <div className="space-y-6">
@@ -228,19 +237,19 @@ export default function AdminPage() {
               <Metric icon={KeyRound} label="Enabled keys" value={`${overview?.enabled_api_keys ?? 0}/${overview?.api_keys ?? 0}`} />
             </section>
 
-            <section className="rounded-xl border border-white/10 bg-white/[0.035] p-5">
+            <section className="rounded-xl border border-[#E1E7F0] bg-white p-5">
               <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-2">
-                  <Globe className="h-4 w-4 text-[#FF6B2C]" />
+                  <Globe className="h-4 w-4 text-[#0156F9]" />
                   <div>
-                    <p className="font-semibold text-white">Visitors</p>
+                    <p className="font-semibold text-[#0A0A0A]">Visitors</p>
                     <p className="text-xs text-slate-500">
                       Unique visitors who chatted on any widget in the last {visitors?.days ?? 90} days, and where they are from.
                       Country and city come from the visitor&apos;s network location when they chat; older chats show as Unknown.
                     </p>
                   </div>
                 </div>
-                <Link href="/admin/site-visitors" className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.045] px-3 text-xs font-semibold text-white hover:bg-white/[0.08]">
+                <Link href="/admin/site-visitors" className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-[#C9D4E8] bg-white px-3 text-xs font-semibold text-[#0B1B3A] hover:bg-[#F5F8FE]">
                   <MapPin size={14} />
                   Site visitors - map &amp; daily
                 </Link>
@@ -254,27 +263,27 @@ export default function AdminPage() {
               </div>
 
               {visitors && visitors.by_country.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-white/10 bg-black/20 p-4 text-sm text-slate-500">
+                <div className="rounded-lg border border-dashed border-[#C9D4E8] bg-[#F8FAFF] p-4 text-sm text-slate-500">
                   No visitors yet in the last {visitors.days} days. Locations appear here once visitors chat on a widget.
                 </div>
               ) : (
                 <div className="grid gap-5 lg:grid-cols-2">
                   <div>
-                    <p className="mb-3 text-sm font-semibold text-white">Visitors by country</p>
+                    <p className="mb-3 text-sm font-semibold text-[#0A0A0A]">Visitors by country</p>
                     <div className="space-y-2">
                       {(visitors?.by_country ?? []).map((row) => {
                         const top = visitors?.by_country[0]?.visitors ?? 1;
                         return (
-                          <div key={row.country_code || "unknown"} className="rounded-lg border border-white/10 bg-slate-950/45 px-3 py-2.5">
+                          <div key={row.country_code || "unknown"} className="rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-3 py-2.5">
                             <div className="flex items-center justify-between gap-3 text-sm">
-                              <span className="font-medium text-white">
+                              <span className="font-medium text-[#0A0A0A]">
                                 {countryName(row.country_code)}
                                 {row.country_code && <span className="ml-2 text-xs text-slate-500">{row.country_code}</span>}
                               </span>
-                              <span className="text-slate-300">{row.visitors} visitor{row.visitors === 1 ? "" : "s"} · {row.messages} messages</span>
+                              <span className="text-[#39424F]">{row.visitors} visitor{row.visitors === 1 ? "" : "s"} · {row.messages} messages</span>
                             </div>
-                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-                              <div className="h-full rounded-full bg-[#FF6B2C]" style={{ width: `${Math.max(4, Math.round((row.visitors / top) * 100))}%` }} />
+                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#E1E7F0]">
+                              <div className="h-full rounded-full bg-[#0156F9]" style={{ width: `${Math.max(4, Math.round((row.visitors / top) * 100))}%` }} />
                             </div>
                           </div>
                         );
@@ -283,7 +292,7 @@ export default function AdminPage() {
                   </div>
 
                   <div>
-                    <p className="mb-3 text-sm font-semibold text-white">Recent visitors</p>
+                    <p className="mb-3 text-sm font-semibold text-[#0A0A0A]">Recent visitors</p>
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[420px] text-left text-sm">
                         <thead className="text-xs uppercase tracking-[0.04em] text-slate-500">
@@ -294,18 +303,18 @@ export default function AdminPage() {
                             <th className="pb-2">Messages</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/10">
+                        <tbody className="divide-y divide-[#E7ECF4]">
                           {visibleVisitors.map((visitor) => (
                             <tr key={visitor.visitor_id}>
                               <td className="py-2.5 pr-2">
-                                <p className="font-mono text-xs text-white">{visitor.visitor_id.slice(0, 8)}…</p>
+                                <p className="font-mono text-xs text-[#0A0A0A]">{visitor.visitor_id.slice(0, 8)}…</p>
                                 <p className="font-mono text-[11px] text-slate-500">{visitor.widget_id.slice(0, 12)}…</p>
                               </td>
-                              <td className="py-2.5 pr-2 text-slate-300">
+                              <td className="py-2.5 pr-2 text-[#39424F]">
                                 {visitor.city ? `${visitor.city}, ` : ""}{countryName(visitor.country_code)}
                               </td>
-                              <td className="py-2.5 pr-2 text-slate-400">{new Date(visitor.last_seen).toLocaleString()}</td>
-                              <td className="py-2.5 text-slate-300">{visitor.messages}</td>
+                              <td className="py-2.5 pr-2 text-[#5B6472]">{new Date(visitor.last_seen).toLocaleString()}</td>
+                              <td className="py-2.5 text-[#39424F]">{visitor.messages}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -315,7 +324,7 @@ export default function AdminPage() {
                       <p className="mt-2 text-xs text-slate-500">No recent visitors to show.</p>
                     )}
                     {recentVisitors.length > 5 && (
-                      <button type="button" onClick={() => setShowAllVisitors(!showAllVisitors)} className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.045] px-3 text-xs font-semibold text-white hover:bg-white/[0.08]">
+                      <button type="button" onClick={() => setShowAllVisitors(!showAllVisitors)} className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg border border-[#C9D4E8] bg-white px-3 text-xs font-semibold text-[#0B1B3A] hover:bg-[#F5F8FE]">
                         {showAllVisitors ? "Show less" : `Show all ${recentVisitors.length} visitors`}
                       </button>
                     )}
@@ -327,11 +336,11 @@ export default function AdminPage() {
             <section className="grid gap-5 xl:grid-cols-[380px_1fr]">
               <form onSubmit={handleCreate} className="card h-fit p-5">
                 <div className="mb-5 flex items-center gap-3">
-                  <div className="grid h-9 w-9 place-items-center rounded-lg bg-white text-slate-950">
+                  <div className="grid h-9 w-9 place-items-center rounded-lg bg-[#0B1B3A] text-white">
                     <Plus size={17} />
                   </div>
                   <div>
-                    <p className="font-semibold text-white">Add provider key</p>
+                    <p className="font-semibold text-[#0A0A0A]">Add provider key</p>
                     <p className="text-xs text-slate-500">Keys rotate randomly with weight-based load split.</p>
                   </div>
                 </div>
@@ -347,7 +356,7 @@ export default function AdminPage() {
                     <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.04em] text-slate-500">Rotation weight: {form.weight}</span>
                     <input type="range" min={1} max={20} value={form.weight} onChange={(event) => setForm({ ...form, weight: Number(event.target.value) })} className="w-full" style={{ accentColor: "var(--accent)" }} />
                   </label>
-                  <label className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.035] px-3 py-2 text-sm text-slate-300">
+                  <label className="flex items-center gap-2 rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-3 py-2 text-sm text-[#39424F]">
                     <input type="checkbox" checked={form.is_enabled} onChange={(event) => setForm({ ...form, is_enabled: event.target.checked })} style={{ accentColor: "var(--accent)" }} />
                     Enable immediately
                   </label>
@@ -360,50 +369,50 @@ export default function AdminPage() {
 
               <div className="space-y-5">
                 {(["groq", "mistral", "gemini"] as const).map((service) => (
-                  <section key={service} className="rounded-xl border border-white/10 bg-white/[0.035] p-5">
+                  <section key={service} className="rounded-xl border border-[#E1E7F0] bg-white p-5">
                     <div className="mb-4 flex items-center justify-between gap-3">
                       <div>
-                        <p className="text-lg font-semibold capitalize text-white">{service} key pool</p>
+                        <p className="text-lg font-semibold capitalize text-[#0A0A0A]">{service} key pool</p>
                         <p className="text-sm text-slate-500">
                           {service === "groq" ? "Used for answer generation and streaming." : service === "gemini" ? "Used for document and query embeddings." : "Used for document and query embeddings."}
                         </p>
                       </div>
-                      <span className="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs text-slate-300">
+                      <span className="rounded-full border border-[#E1E7F0] bg-[#F5F8FE] px-3 py-1 text-xs text-[#39424F]">
                         {groupedKeys[service].filter((key) => key.is_enabled).length} enabled
                       </span>
                     </div>
                     <div className="space-y-2">
                       {groupedKeys[service].length === 0 ? (
-                        <div className="rounded-lg border border-dashed border-white/10 bg-black/20 p-4 text-sm text-slate-500">
+                        <div className="rounded-lg border border-dashed border-[#C9D4E8] bg-[#F8FAFF] p-4 text-sm text-slate-500">
                           No keys yet. Ragora will fall back to the environment key until you add one.
                         </div>
                       ) : (
                         groupedKeys[service].map((key) => (
-                          <div key={key.id} className="grid gap-3 rounded-lg border border-white/10 bg-slate-950/45 p-4 lg:grid-cols-[1fr_auto] lg:items-center">
+                          <div key={key.id} className="grid gap-3 rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] p-4 lg:grid-cols-[1fr_auto] lg:items-center">
                             <div className="min-w-0">
                               <div className="mb-2 flex flex-wrap items-center gap-2">
-                                <p className="font-semibold text-white">{key.name}</p>
+                                <p className="font-semibold text-[#0A0A0A]">{key.name}</p>
                                 <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${key.is_enabled ? "badge-success badge" : "badge"}`}>
                                   {key.is_enabled ? "Enabled" : "Disabled"}
                                 </span>
                               </div>
                               <p className="font-mono text-xs text-slate-500">{key.key_value}</p>
-                              {key.last_error && <p className="mt-2 line-clamp-2 text-xs text-rose-200">{key.last_error}</p>}
+                              {key.last_error && <p className="mt-2 line-clamp-2 text-xs text-[#B3261E]">{key.last_error}</p>}
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="rounded-lg border border-white/10 bg-white/[0.035] px-3 py-2 text-xs text-slate-300">
+                              <span className="rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-3 py-2 text-xs text-[#39424F]">
                                 {key.usage_count} uses
                               </span>
-                              <span className="rounded-lg border border-white/10 bg-white/[0.035] px-3 py-2 text-xs text-slate-300">
+                              <span className="rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-3 py-2 text-xs text-[#39424F]">
                                 {key.failure_count} fails
                               </span>
-                              <select value={key.weight} onChange={(event) => changeWeight(key, Number(event.target.value))} className="h-9 rounded-lg border border-white/10 bg-slate-950 px-2 text-xs text-slate-200">
+                              <select value={key.weight} onChange={(event) => changeWeight(key, Number(event.target.value))} className="h-9 rounded-lg border border-[#C9D4E8] bg-white px-2 text-xs text-[#0B1B3A]">
                                 {[1, 2, 3, 5, 8, 13, 20].map((weight) => <option key={weight} value={weight}>w{weight}</option>)}
                               </select>
-                              <button onClick={() => toggleKey(key)} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/[0.045] text-slate-200 hover:bg-white/[0.08]" aria-label="Toggle key">
+                              <button onClick={() => toggleKey(key)} className="grid h-9 w-9 place-items-center rounded-lg border border-[#E1E7F0] bg-white text-[#0B1B3A] hover:bg-[#F5F8FE]" aria-label="Toggle key">
                                 {key.is_enabled ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
                               </button>
-                              <button onClick={() => removeKey(key)} className="grid h-9 w-9 place-items-center rounded-lg border border-rose-300/20 bg-rose-300/10 text-rose-100 hover:bg-rose-300/15" aria-label="Delete key">
+                              <button onClick={() => removeKey(key)} className="grid h-9 w-9 place-items-center rounded-lg border border-[#B3261E]/25 bg-[#B3261E]/[0.07] text-[#B3261E] hover:bg-[#B3261E]/[0.12]" aria-label="Delete key">
                                 <Trash2 size={15} />
                               </button>
                             </div>
@@ -416,17 +425,17 @@ export default function AdminPage() {
               </div>
             </section>
 
-            <section className="rounded-xl border border-white/10 bg-white/[0.035] p-5">
+            <section className="rounded-xl border border-[#E1E7F0] bg-white p-5">
               <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-[#FF6B2C]" />
+                  <Sparkles className="h-4 w-4 text-[#0156F9]" />
                   <div>
-                    <p className="font-semibold text-white">Supabase Auth users</p>
+                    <p className="font-semibold text-[#0A0A0A]">Supabase Auth users</p>
                     <p className="text-xs text-slate-500">Users are listed from Authentication and enriched with workspace data when available.</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <span className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300">{users.length} auth users</span>
+                  <span className="rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-3 py-1.5 text-xs text-[#39424F]">{users.length} auth users</span>
                   <span className="badge-success badge px-3 py-1.5 text-xs">{users.filter((user) => user.email_verified).length} verified</span>
                   <span className="badge-accent badge px-3 py-1.5 text-xs">{users.filter((user) => user.is_admin).length} admins</span>
                 </div>
@@ -444,19 +453,19 @@ export default function AdminPage() {
                       <th className="pb-3">Source</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/10">
+                  <tbody className="divide-y divide-[#E7ECF4]">
                     {users.slice(0, 12).map((user) => (
                       <tr key={user.id}>
                         <td className="py-3">
-                          <p className="font-medium text-white">{user.name}</p>
+                          <p className="font-medium text-[#0A0A0A]">{user.name}</p>
                           <p className="text-xs text-slate-500">{user.email}</p>
                         </td>
-                        <td className="py-3 text-slate-300">{user.workspace}</td>
-                        <td className="py-3 capitalize text-slate-400">{user.provider}</td>
-                        <td className="py-3">{user.email_verified ? <CheckCircle2 className="h-4 w-4 text-[#5EC99A]" /> : <span className="text-slate-600">No</span>}</td>
-                        <td className="py-3">{user.is_admin ? <ShieldCheck className="h-4 w-4 text-[#FF6B2C]" /> : <span className="text-slate-600">No</span>}</td>
-                        <td className="py-3 text-slate-400">{user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : "Never"}</td>
-                        <td className="py-3"><span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-1 text-xs text-slate-300">{user.source || "auth"}</span></td>
+                        <td className="py-3 text-[#39424F]">{user.workspace}</td>
+                        <td className="py-3 capitalize text-[#5B6472]">{user.provider}</td>
+                        <td className="py-3">{user.email_verified ? <CheckCircle2 className="h-4 w-4 text-[#5EC99A]" /> : <span className="text-[#7A8494]">No</span>}</td>
+                        <td className="py-3">{user.is_admin ? <ShieldCheck className="h-4 w-4 text-[#0156F9]" /> : <span className="text-[#7A8494]">No</span>}</td>
+                        <td className="py-3 text-[#5B6472]">{user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : "Never"}</td>
+                        <td className="py-3"><span className="rounded-full border border-[#E1E7F0] bg-[#F8FAFF] px-2 py-1 text-xs text-[#39424F]">{user.source || "auth"}</span></td>
                       </tr>
                     ))}
                   </tbody>
@@ -468,5 +477,6 @@ export default function AdminPage() {
         )}
       </div>
     </main>
+    </AppShell>
   );
 }
