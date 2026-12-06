@@ -24,27 +24,27 @@ function Metric({
   hint?: string;
 }) {
   return (
-    <div className="rounded-xl border border-[#E1E7F0] bg-white p-4 shadow-[0_12px_32px_rgba(11,27,58,0.08)]">
-      <span className="mb-3 grid h-8 w-8 place-items-center rounded-lg bg-[#0156F9]/10 text-[#0156F9]">
+    <div className="rounded-[20px] border border-[#e6e6e3] bg-white p-4 shadow-[0_12px_32px_rgba(17,17,16,0.08)]">
+      <span className="mb-3 grid h-8 w-8 place-items-center rounded-lg bg-[#232823]/10 text-[#232823]">
         <Icon size={16} />
       </span>
-      <p className="text-2xl font-semibold text-[#0A0A0A]">{value}</p>
-      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.04em] text-slate-500">{label}</p>
-      {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+      <p className="text-2xl font-semibold text-[#111110]">{value}</p>
+      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.04em] text-[#6f6f6a]">{label}</p>
+      {hint && <p className="mt-1 text-xs text-[#6f6f6a]">{hint}</p>}
     </div>
   );
 }
 
-// Sequential blue scale for the map: no visitors -> faint grey, most
-// visitors -> solid blue.
+// Sequential grey scale for the map: no visitors -> faint grey, most
+// visitors -> solid charcoal.
 function countryFill(visitors: number, max: number) {
-  if (visitors <= 0 || max <= 0) return "rgba(11,27,58,0.06)";
+  if (visitors <= 0 || max <= 0) return "rgba(17,17,16,0.06)";
   const ratio = visitors / max;
-  if (ratio >= 0.8) return "#0156F9";
-  if (ratio >= 0.6) return "#3D7BFD";
-  if (ratio >= 0.4) return "#7FA6FF";
-  if (ratio >= 0.2) return "#B9CFFD";
-  return "#DCE9FE";
+  if (ratio >= 0.8) return "#232823";
+  if (ratio >= 0.6) return "#4a4a45";
+  if (ratio >= 0.4) return "#7a7a74";
+  if (ratio >= 0.2) return "#b5b5ae";
+  return "#e3e3df";
 }
 
 function shortDate(iso: string) {
@@ -59,9 +59,9 @@ function DailyTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
   const visitors = payload[0]?.value ?? 0;
   return (
-    <div className="rounded-lg border border-[#E1E7F0] bg-white px-3 py-2 text-xs shadow-xl">
-      <p className="font-semibold text-[#0A0A0A]">{shortDate(String(label))}</p>
-      <p className="text-[#39424F]">
+    <div className="rounded-lg border border-[#e6e6e3] bg-white px-3 py-2 text-xs shadow-xl">
+      <p className="font-semibold text-[#111110]">{shortDate(String(label))}</p>
+      <p className="text-[#3a3a37]">
         {visitors} visitor{visitors === 1 ? "" : "s"}
       </p>
     </div>
@@ -143,28 +143,28 @@ export default function AdminSiteVisitorsPage() {
     <AppShell active="site-visitors" items={railItems} isAdmin={isAdmin}>
     <main className="min-h-screen px-4 py-6 sm:px-6">
       <div className="relative mx-auto max-w-7xl">
-        <header className="card mb-6 flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center">
+        <header className="rounded-[20px] border border-[#e6e6e3] bg-white shadow-[0_1px_2px_rgba(17,17,16,0.04)] mb-6 flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
             <RagoraMark size={44} variant="navy" />
             <div>
-              <p className="text-xl font-semibold tracking-tight text-[#0A0A0A]">Site visitors</p>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="text-xl font-semibold tracking-tight text-[#111110]">Site visitors</p>
+              <p className="mt-1 text-sm text-[#6f6f6a]">
                 Everyone who loads a widget on any site, whether they chat or not. One visit per visitor per day.
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {session?.user.email && (
-              <span className="rounded-full border border-[#E1E7F0] bg-[#F5F8FE] px-3 py-1.5 text-xs text-[#39424F]">
+              <span className="rounded-full border border-[#e6e6e3] bg-[#f4f4f2] px-3 py-1.5 text-xs text-[#3a3a37]">
                 {session.user.email}
               </span>
             )}
-            <button onClick={refresh} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#C9D4E8] bg-white px-4 text-sm font-semibold text-[#0B1B3A] hover:bg-[#F5F8FE]">
+            <button onClick={refresh} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#e6e6e3] bg-white px-4 text-sm font-semibold text-[#232823] hover:bg-[#f4f4f2]">
               <RefreshCw size={15} />
               Refresh
             </button>
             {isAdmin && (
-              <Link href="/admin" className="btn-accent inline-flex h-10 items-center gap-2 px-4">
+              <Link href="/admin" className="rounded-full bg-[#232823] font-semibold text-white hover:bg-[#171b17] disabled:opacity-60 inline-flex h-10 items-center gap-2 px-4">
                 <ArrowLeft size={15} />
                 Admin
               </Link>
@@ -173,14 +173,14 @@ export default function AdminSiteVisitorsPage() {
         </header>
 
         {error && (
-          <div className="mb-5 rounded-xl border border-[#B3261E]/30 bg-[#B3261E]/[0.07] px-4 py-3 text-sm text-[#B3261E]">
+          <div className="mb-5 rounded-[16px] border border-[#B3261E]/30 bg-[#B3261E]/[0.07] px-4 py-3 text-sm text-[#B3261E]">
             {error}
           </div>
         )}
 
         {loading ? (
           <div className="grid min-h-[50vh] place-items-center">
-            <Loader2 className="h-8 w-8 animate-spin text-[#0156F9]" />
+            <Loader2 className="h-8 w-8 animate-spin text-[#232823]" />
           </div>
         ) : (
           <div className="space-y-6">
@@ -193,31 +193,31 @@ export default function AdminSiteVisitorsPage() {
             </section>
 
             {!data || (data.total_visits === 0 && data.by_country.length === 0) ? (
-              <div className="rounded-xl border border-dashed border-[#C9D4E8] bg-[#F8FAFF] p-5 text-sm text-slate-500">
+              <div className="rounded-[20px] border border-dashed border-[#e6e6e3] bg-[#f4f4f2] p-5 text-sm text-[#6f6f6a]">
                 No site visits yet. Visits appear here once the widget loads on a site - no message needed.
                 If this page stays empty after real traffic, run supabase/widget_visits_migration.sql in the Supabase SQL editor.
               </div>
             ) : (
               <>
-                <section className="rounded-xl border border-[#E1E7F0] bg-white p-5">
+                <section className="rounded-[20px] border border-[#e6e6e3] bg-white p-5">
                   <div className="mb-2 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                     <div className="flex items-center gap-2">
-                      <Globe className="h-4 w-4 text-[#0156F9]" />
+                      <Globe className="h-4 w-4 text-[#232823]" />
                       <div>
-                        <p className="font-semibold text-[#0A0A0A]">Where visitors come from</p>
-                        <p className="text-xs text-slate-500">
+                        <p className="font-semibold text-[#111110]">Where visitors come from</p>
+                        <p className="text-xs text-[#6f6f6a]">
                           Lifetime unique visitors by country{topCountry ? ` - most visitors: ${countryName(topCountry.country_code)} (${topCountry.visitors})` : ""}.
                         </p>
                       </div>
                     </div>
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-[#6f6f6a]">
                       {data?.by_country.length ?? 0} {data?.by_country.length === 1 ? "country" : "countries"}
                     </span>
                   </div>
                   <div ref={mapRef} className="relative">
                     {geo ? (
                       <ComposableMap projectionConfig={{ scale: 147 }} className="w-full">
-                        <Graticule stroke="rgba(11,27,58,0.08)" />
+                        <Graticule stroke="rgba(17,17,16,0.08)" />
                         <Geographies geography={geo}>
                           {({ geographies }: any) =>
                             geographies.map((geography: any) => {
@@ -233,7 +233,7 @@ export default function AdminSiteVisitorsPage() {
                                   key={geography.rsmKey}
                                   geography={geography}
                                   fill={fill}
-                                  stroke="rgba(11,27,58,0.18)"
+                                  stroke="rgba(17,17,16,0.18)"
                                   strokeWidth={0.5}
                                   onMouseEnter={(evt: any) => {
                                     const pos = tooltipPosition(evt);
@@ -247,9 +247,9 @@ export default function AdminSiteVisitorsPage() {
                                   style={{
                                     default: { outline: "none" },
                                     // Hover keeps the country's own data colour
-                                    // and only adds a navy outline - it never
-                                    // repaints the country solid blue.
-                                    hover: { outline: "none", fill, stroke: "#0B1B3A", strokeWidth: 1 },
+                                    // and only adds a charcoal outline - it never
+                                    // repaints the country solid charcoal.
+                                    hover: { outline: "none", fill, stroke: "#232823", strokeWidth: 1 },
                                     pressed: { outline: "none" },
                                   }}
                                 />
@@ -259,39 +259,39 @@ export default function AdminSiteVisitorsPage() {
                         </Geographies>
                       </ComposableMap>
                     ) : (
-                      <p className="text-sm text-slate-500">World map could not be loaded.</p>
+                      <p className="text-sm text-[#6f6f6a]">World map could not be loaded.</p>
                     )}
                     {tooltip && (
                       <div
-                        className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-lg border border-[#E1E7F0] bg-white px-3 py-2 text-xs shadow-xl"
+                        className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-lg border border-[#e6e6e3] bg-white px-3 py-2 text-xs shadow-xl"
                         style={{ left: tooltip.x, top: tooltip.y, transform: "translate(-50%, -130%)" }}
                       >
-                        <p className="font-semibold text-[#0A0A0A]">{tooltip.name}</p>
-                        <p className="text-[#39424F]">
+                        <p className="font-semibold text-[#111110]">{tooltip.name}</p>
+                        <p className="text-[#3a3a37]">
                           {tooltip.visitors} visitor{tooltip.visitors === 1 ? "" : "s"}
                         </p>
                       </div>
                     )}
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#6f6f6a]">
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="inline-block h-3 w-3 rounded-sm bg-[#EDF1F8]" /> No visits
+                      <span className="inline-block h-3 w-3 rounded-sm bg-[#ececea]" /> No visits
                     </span>
                     <span>Fewer</span>
                     <span
                       className="inline-block h-3 w-28 rounded-sm"
-                      style={{ background: "linear-gradient(90deg, #DCE9FE, #B9CFFD, #7FA6FF, #3D7BFD, #0156F9)" }}
+                      style={{ background: "linear-gradient(90deg, #e3e3df, #b5b5ae, #7a7a74, #4a4a45, #232823)" }}
                     />
                     <span>More</span>
                   </div>
                 </section>
 
-                <section className="rounded-xl border border-[#E1E7F0] bg-white p-5">
+                <section className="rounded-[20px] border border-[#e6e6e3] bg-white p-5">
                   <div className="mb-4 flex items-center gap-2">
-                    <Activity className="h-4 w-4 text-[#0156F9]" />
+                    <Activity className="h-4 w-4 text-[#232823]" />
                     <div>
-                      <p className="font-semibold text-[#0A0A0A]">Daily visitors</p>
-                      <p className="text-xs text-slate-500">Unique visitors per day, last 30 days (UTC).</p>
+                      <p className="font-semibold text-[#111110]">Daily visitors</p>
+                      <p className="text-xs text-[#6f6f6a]">Unique visitors per day, last 30 days (UTC).</p>
                     </div>
                   </div>
                   <div className="h-[260px] w-full">
@@ -299,35 +299,35 @@ export default function AdminSiteVisitorsPage() {
                       <AreaChart data={last30} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
                         <defs>
                           <linearGradient id="visitorsGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#0156F9" stopOpacity={0.35} />
-                            <stop offset="100%" stopColor="#0156F9" stopOpacity={0.02} />
+                            <stop offset="0%" stopColor="#232823" stopOpacity={0.35} />
+                            <stop offset="100%" stopColor="#232823" stopOpacity={0.02} />
                           </linearGradient>
                         </defs>
-                        <CartesianGrid vertical={false} stroke="rgba(11,27,58,0.08)" />
+                        <CartesianGrid vertical={false} stroke="rgba(17,17,16,0.08)" />
                         <XAxis
                           dataKey="date"
                           tickFormatter={shortDate}
                           interval={6}
                           tickLine={false}
                           axisLine={false}
-                          tick={{ fill: "#64748b", fontSize: 11 }}
+                          tick={{ fill: "#6f6f6a", fontSize: 11 }}
                         />
                         <YAxis
                           allowDecimals={false}
                           width={30}
                           tickLine={false}
                           axisLine={false}
-                          tick={{ fill: "#64748b", fontSize: 11 }}
+                          tick={{ fill: "#6f6f6a", fontSize: 11 }}
                         />
-                        <Tooltip content={<DailyTooltip />} cursor={{ stroke: "rgba(11,27,58,0.25)" }} />
+                        <Tooltip content={<DailyTooltip />} cursor={{ stroke: "rgba(17,17,16,0.25)" }} />
                         <Area
                           type="monotone"
                           dataKey="visitors"
-                          stroke="#0156F9"
+                          stroke="#232823"
                           strokeWidth={2}
                           fill="url(#visitorsGradient)"
                           dot={false}
-                          activeDot={{ r: 4, fill: "#0156F9", stroke: "#ffffff" }}
+                          activeDot={{ r: 4, fill: "#232823", stroke: "#ffffff" }}
                         />
                       </AreaChart>
                     </ResponsiveContainer>
@@ -335,26 +335,26 @@ export default function AdminSiteVisitorsPage() {
                 </section>
 
                 <div className="grid gap-5 lg:grid-cols-2">
-                  <section className="rounded-xl border border-[#E1E7F0] bg-white p-5">
-                    <p className="mb-3 text-sm font-semibold text-[#0A0A0A]">Visitors by country</p>
+                  <section className="rounded-[20px] border border-[#e6e6e3] bg-white p-5">
+                    <p className="mb-3 text-sm font-semibold text-[#111110]">Visitors by country</p>
                     <div className="space-y-2">
                       {(data?.by_country ?? []).map((row, index) => {
                         const top = data?.by_country[0]?.visitors ?? 1;
                         return (
-                          <div key={row.country_code || "unknown"} className="flex items-center gap-3 rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-3 py-2.5">
-                            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#EDF1F8] text-[11px] font-semibold text-[#39424F]">
+                          <div key={row.country_code || "unknown"} className="flex items-center gap-3 rounded-2xl border border-[#e6e6e3] bg-[#f4f4f2] px-3 py-2.5">
+                            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#ececea] text-[11px] font-semibold text-[#3a3a37]">
                               {index + 1}
                             </span>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center justify-between gap-3 text-sm">
-                                <span className="font-medium text-[#0A0A0A]">
+                                <span className="font-medium text-[#111110]">
                                   {countryName(row.country_code)}
-                                  {row.country_code && <span className="ml-2 text-xs text-slate-500">{row.country_code}</span>}
+                                  {row.country_code && <span className="ml-2 text-xs text-[#6f6f6a]">{row.country_code}</span>}
                                 </span>
-                                <span className="shrink-0 text-[#39424F]">{row.visitors} visitor{row.visitors === 1 ? "" : "s"}</span>
+                                <span className="shrink-0 text-[#3a3a37]">{row.visitors} visitor{row.visitors === 1 ? "" : "s"}</span>
                               </div>
-                              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#E1E7F0]">
-                                <div className="h-full rounded-full bg-[#0156F9]" style={{ width: `${Math.max(4, Math.round((row.visitors / top) * 100))}%` }} />
+                              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e6e6e3]">
+                                <div className="h-full rounded-full bg-[#232823]" style={{ width: `${Math.max(4, Math.round((row.visitors / top) * 100))}%` }} />
                               </div>
                             </div>
                           </div>
@@ -363,18 +363,18 @@ export default function AdminSiteVisitorsPage() {
                     </div>
                     {(data?.by_widget.length ?? 0) > 0 && (
                       <>
-                        <p className="mb-3 mt-6 text-sm font-semibold text-[#0A0A0A]">Visitors by widget</p>
+                        <p className="mb-3 mt-6 text-sm font-semibold text-[#111110]">Visitors by widget</p>
                         <div className="space-y-2">
                           {(data?.by_widget ?? []).map((row) => {
                             const top = data?.by_widget[0]?.visitors ?? 1;
                             return (
-                              <div key={row.widget_id} className="rounded-lg border border-[#E1E7F0] bg-[#F8FAFF] px-3 py-2.5">
+                              <div key={row.widget_id} className="rounded-2xl border border-[#e6e6e3] bg-[#f4f4f2] px-3 py-2.5">
                                 <div className="flex items-center justify-between gap-3 text-sm">
-                                  <span className="font-mono text-xs text-[#0A0A0A]">{row.widget_id.slice(0, 20)}{row.widget_id.length > 20 ? "…" : ""}</span>
-                                  <span className="text-[#39424F]">{row.visitors} visitor{row.visitors === 1 ? "" : "s"}</span>
+                                  <span className="font-mono text-xs text-[#111110]">{row.widget_id.slice(0, 20)}{row.widget_id.length > 20 ? "…" : ""}</span>
+                                  <span className="text-[#3a3a37]">{row.visitors} visitor{row.visitors === 1 ? "" : "s"}</span>
                                 </div>
-                                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#E1E7F0]">
-                                  <div className="h-full rounded-full bg-[#0156F9]" style={{ width: `${Math.max(4, Math.round((row.visitors / top) * 100))}%` }} />
+                                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e6e6e3]">
+                                  <div className="h-full rounded-full bg-[#232823]" style={{ width: `${Math.max(4, Math.round((row.visitors / top) * 100))}%` }} />
                                 </div>
                               </div>
                             );
@@ -384,42 +384,42 @@ export default function AdminSiteVisitorsPage() {
                     )}
                   </section>
 
-                  <section className="rounded-xl border border-[#E1E7F0] bg-white p-5">
-                    <p className="mb-3 text-sm font-semibold text-[#0A0A0A]">Recent visits</p>
+                  <section className="rounded-[20px] border border-[#e6e6e3] bg-white p-5">
+                    <p className="mb-3 text-sm font-semibold text-[#111110]">Recent visits</p>
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[420px] text-left text-sm">
-                        <thead className="text-xs uppercase tracking-[0.04em] text-slate-500">
+                        <thead className="text-xs uppercase tracking-[0.04em] text-[#6f6f6a]">
                           <tr>
                             <th className="pb-2">Visitor</th>
                             <th className="pb-2">From</th>
                             <th className="pb-2">Date</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E7ECF4]">
+                        <tbody className="divide-y divide-[#e6e6e3]">
                           {(data?.recent_visits ?? []).map((visit, index) => (
                             <tr key={`${visit.visitor_id}-${visit.visit_date}-${index}`}>
                               <td className="py-2.5 pr-2">
                                 <div className="flex items-center gap-2.5">
-                                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#0156F9]/10 text-[10px] font-bold uppercase text-[#0156F9]">
+                                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#232823]/10 text-[10px] font-bold uppercase text-[#232823]">
                                     {visit.visitor_id.replace(/^v_/, "").slice(0, 2)}
                                   </span>
                                   <div>
-                                    <p className="font-mono text-xs text-[#0A0A0A]">{visit.visitor_id.slice(0, 8)}…</p>
-                                    <p className="font-mono text-[11px] text-slate-500">{visit.widget_id.slice(0, 12)}…</p>
+                                    <p className="font-mono text-xs text-[#111110]">{visit.visitor_id.slice(0, 8)}…</p>
+                                    <p className="font-mono text-[11px] text-[#6f6f6a]">{visit.widget_id.slice(0, 12)}…</p>
                                   </div>
                                 </div>
                               </td>
-                              <td className="py-2.5 pr-2 text-[#39424F]">
+                              <td className="py-2.5 pr-2 text-[#3a3a37]">
                                 {visit.city ? `${visit.city}, ` : ""}{countryName(visit.country_code)}
                               </td>
-                              <td className="py-2.5 pr-2 text-[#5B6472]">{visit.visit_date}</td>
+                              <td className="py-2.5 pr-2 text-[#6f6f6a]">{visit.visit_date}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
                     {(data?.recent_visits.length ?? 0) === 0 && (
-                      <p className="mt-2 text-xs text-slate-500">No recent visits to show.</p>
+                      <p className="mt-2 text-xs text-[#6f6f6a]">No recent visits to show.</p>
                     )}
                   </section>
                 </div>

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+Pro:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+Pro:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -362,7 +362,7 @@ select.inp option, select.auth-input option {
 }
 
 /* ────────────────────────────
-   App shell theme - ChatBot system (navy #0B1B3A + blue #0156F9 + white).
+   App shell theme - warm light grey #f7f7f5 + charcoal #232823 + white.
    Scoped under .app-shell so the landing page keeps its own styling and
    the shared tokens above stay untouched. Every var()-based surface
    inside dashboard / admin / auth follows these values automatically.
@@ -370,87 +370,88 @@ select.inp option, select.auth-input option {
 .app-shell {
   color-scheme: light;
   background: #ffffff;
-  color: #0a0a0a;
+  color: #111110;
+  font-family: 'Inter', system-ui, sans-serif;
 
   --ink: #ffffff;
   --surface-0: #ffffff;
   --surface-1: #ffffff;
-  --surface-2: #f5f8fe;
-  --surface-3: #edf1f8;
-  --paper: #0b1b3a;
+  --surface-2: #f4f4f2;
+  --surface-3: #ececea;
+  --paper: #111110;
 
-  --border-subtle: #e7ecf4;
-  --border-default: #e1e7f0;
-  --border-strong: #c9d4e8;
+  --border-subtle: #e6e6e3;
+  --border-default: #e6e6e3;
+  --border-strong: #e6e6e3;
 
-  --accent: #0156f9;
-  --accent-light: #0156f9;
-  --accent-dim: rgba(1, 86, 249, 0.08);
-  --accent-glow: rgba(1, 86, 249, 0);
+  --accent: #232823;
+  --accent-light: #232823;
+  --accent-dim: rgba(35, 40, 35, 0.08);
+  --accent-glow: rgba(35, 40, 35, 0);
 
-  --success: #1e7a3c;
+  --success: #137333;
   --warning: #8a5e0b;
   --danger: #b3261e;
-  --muted: #5b6472;
+  --muted: #6f6f6a;
 
-  --text-primary: #0a0a0a;
-  --text-secondary: #39424f;
-  --text-tertiary: #7a8494;
+  --text-primary: #111110;
+  --text-secondary: #3a3a37;
+  --text-tertiary: #6f6f6a;
 }
 
-.app-shell ::-webkit-scrollbar-thumb { background: rgba(11, 27, 58, 0.15); }
-.app-shell ::-webkit-scrollbar-thumb:hover { background: rgba(11, 27, 58, 0.28); }
-.app-shell ::selection { background: rgba(1, 86, 249, 0.15); color: #0156f9; }
-.app-shell :focus-visible { outline-color: #0156f9; }
+.app-shell ::-webkit-scrollbar-thumb { background: rgba(17, 17, 16, 0.15); }
+.app-shell ::-webkit-scrollbar-thumb:hover { background: rgba(17, 17, 16, 0.28); }
+.app-shell ::selection { background: rgba(35, 40, 35, 0.12); color: #232823; }
+.app-shell :focus-visible { outline-color: #232823; }
 
 .app-shell .premium-shell { background: #ffffff; }
-.app-shell .glass { background: #ffffff; border: 1px solid #e1e7f0; box-shadow: 0 12px 32px rgba(11, 27, 58, 0.08); }
-.app-shell .hairline { border-color: #e1e7f0; }
+.app-shell .glass { background: #ffffff; border: 1px solid #e6e6e3; box-shadow: 0 12px 32px rgba(17, 17, 16, 0.08); }
+.app-shell .hairline { border-color: #e6e6e3; }
 
 .app-shell .card {
   background: #ffffff;
-  border: 1px solid #e1e7f0;
+  border: 1px solid #e6e6e3;
   border-radius: 14px;
-  box-shadow: 0 12px 32px rgba(11, 27, 58, 0.08);
+  box-shadow: 0 12px 32px rgba(17, 17, 16, 0.08);
 }
 .app-shell .card-sm {
-  background: #f8faff;
-  border: 1px solid #e7ecf4;
+  background: #f4f4f2;
+  border: 1px solid #e6e6e3;
   border-radius: 10px;
 }
 
-.app-shell .btn-accent { background: #0156f9; border-radius: 10px; }
-.app-shell .btn-accent:hover:not(:disabled) { background: #0143c4; }
+.app-shell .btn-accent { background: #232823; border-radius: 10px; }
+.app-shell .btn-accent:hover:not(:disabled) { background: #171b17; }
 
 .app-shell .btn-ghost {
   background: #ffffff;
-  color: #0b1b3a;
-  border: 1px solid #c9d4e8;
+  color: #111110;
+  border: 1px solid #e6e6e3;
 }
 .app-shell .btn-ghost:hover:not(:disabled) {
-  border-color: #c9d4e8;
-  color: #0a0a0a;
-  background: #f5f8fe;
+  border-color: #e6e6e3;
+  color: #111110;
+  background: #f4f4f2;
 }
 
 .app-shell .inp {
   background: #ffffff;
-  border: 1px solid #c9d4e8;
-  color: #0a0a0a;
+  border: 1px solid #e6e6e3;
+  color: #111110;
 }
-.app-shell .inp:focus { border-color: #0156f9; box-shadow: 0 0 0 3px rgba(1, 86, 249, 0.12); }
-.app-shell .inp::placeholder { color: #9aa3b2; }
+.app-shell .inp:focus { border-color: #232823; box-shadow: 0 0 0 3px rgba(35, 40, 35, 0.12); }
+.app-shell .inp::placeholder { color: #9a9a94; }
 
-.app-shell .badge { background: #f5f8fe; color: #39424f; border: 1px solid #d5ddef; }
-.app-shell .badge-accent { background: #eaf1fe; color: #0156f9; border-color: #b9cffd; }
-.app-shell .badge-success { background: #e5f4ea; color: #1e7a3c; border-color: #bfe3cc; }
+.app-shell .badge { background: #f4f4f2; color: #3a3a37; border: 1px solid #e6e6e3; }
+.app-shell .badge-accent { background: #ececea; color: #232823; border-color: #e6e6e3; }
+.app-shell .badge-success { background: #d8f3dc; color: #137333; border-color: #e6e6e3; }
 
-.app-shell .nav-item { color: #39424f; }
-.app-shell .nav-item:hover { background: #edf1f8; color: #0a0a0a; }
-.app-shell .nav-item.active { background: #eaf1fe; color: #0156f9; }
-.app-shell .nav-item.active svg { color: #0156f9; }
+.app-shell .nav-item { color: #3a3a37; }
+.app-shell .nav-item:hover { background: #ececea; color: #111110; }
+.app-shell .nav-item.active { background: #ececea; color: #232823; }
+.app-shell .nav-item.active svg { color: #232823; }
 
-.app-shell .field-label { color: #39424f; }
+.app-shell .field-label { color: #3a3a37; }
 
 .app-shell .notice-error {
   border: 1px solid rgba(179, 38, 30, 0.35);
@@ -458,39 +459,38 @@ select.inp option, select.auth-input option {
   color: #b3261e;
 }
 .app-shell .notice-success {
-  border: 1px solid rgba(30, 122, 60, 0.35);
-  background: rgba(30, 122, 60, 0.07);
-  color: #1e7a3c;
+  border: 1px solid rgba(19, 115, 51, 0.35);
+  background: rgba(19, 115, 51, 0.07);
+  color: #137333;
 }
 
 .app-shell .auth-input {
   background: #ffffff;
-  border: 1px solid #c9d4e8;
-  color: #0a0a0a;
+  border: 1px solid #e6e6e3;
+  color: #111110;
 }
 .app-shell .auth-input:focus {
-  border-color: #0156f9;
-  box-shadow: 0 0 0 4px rgba(1, 86, 249, 0.12);
+  border-color: #232823;
+  box-shadow: 0 0 0 4px rgba(35, 40, 35, 0.12);
   background: #ffffff;
 }
-.app-shell .auth-input::placeholder { color: #9aa3b2; }
+.app-shell .auth-input::placeholder { color: #9a9a94; }
 
 .app-shell select.inp option, .app-shell select.auth-input option {
   background: #ffffff;
-  color: #0a0a0a;
+  color: #111110;
 }
 
-.app-shell .skeleton { background: #edf1f8; }
+.app-shell .skeleton { background: #ececea; }
 
-.app-shell .metric-card:hover { border-color: #c9d4e8; }
+.app-shell .metric-card:hover { border-color: #e6e6e3; }
 
 /* ────────────────────────────
-   Landing page - reference type system.
-   Source Sans Pro on white, near-black text. Scoped under .landing so
+   Landing page - Inter on warm light grey, ink text. Scoped under .landing so
    the app shell keeps its own fonts and tokens.
    ──────────────────────────── */
 .landing {
-  font-family: 'Source Sans Pro', 'IBM Plex Sans', system-ui, sans-serif;
-  color: #1b1b20;
-  background: #ffffff;
+  font-family: 'Inter', system-ui, sans-serif;
+  color: #111110;
+  background: #f7f7f5;
 }

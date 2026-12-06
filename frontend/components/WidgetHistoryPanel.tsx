@@ -31,21 +31,21 @@ export function WidgetHistoryPanel({ history, onSearch, exportCsvUrl, exportJson
         </div>
         <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
           {onSearch && (
-            <input className="inp" style={{ maxWidth: 260 }} placeholder="Search conversations..." value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search widget conversations" />
+            <input className="h-11 w-full rounded-full border border-[#e6e6e3] bg-white px-4 text-sm text-[#111110] placeholder:text-[#9a9a94] focus:border-[#232823] focus:outline-none focus:ring-2 focus:ring-[#232823]/10" style={{ maxWidth: 260 }} placeholder="Search conversations..." value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search widget conversations" />
           )}
           {exportCsvUrl && <a className="badge" href={exportCsvUrl} target="_blank" rel="noreferrer">Export CSV</a>}
           {exportJsonUrl && <a className="badge" href={exportJsonUrl} target="_blank" rel="noreferrer">Export JSON</a>}
         </div>
         {conversations.length > 0 && (
-          <span className="badge-success badge">
-            <Circle size={6} style={{ marginRight: 4, fill: "#5EC99A" }} />
+          <span className="rounded-full bg-[#d8f3dc] px-2.5 py-1 text-[11px] font-semibold text-[#137333]">
+            <Circle size={6} style={{ marginRight: 4, fill: "#137333" }} />
             Showing {Math.min(conversations.length, 8)} conversations
           </span>
         )}
       </div>
 
       {conversations.length === 0 ? (
-        <div className="card" style={{ padding: "2rem", textAlign: "center" }}>
+        <div className="rounded-[20px] border border-[#e6e6e3] bg-white shadow-[0_1px_2px_rgba(17,17,16,0.04)]" style={{ padding: "2rem", textAlign: "center" }}>
           <Users size={26} style={{ color: "var(--text-tertiary)", margin: "0 auto 0.75rem" }} />
           <p style={{ fontSize: "0.875rem", color: "var(--text-secondary)", fontWeight: 500 }}>No widget conversations yet</p>
           <p style={{ fontSize: "0.8125rem", color: "var(--text-tertiary)", marginTop: "0.25rem" }}>
@@ -55,7 +55,7 @@ export function WidgetHistoryPanel({ history, onSearch, exportCsvUrl, exportJson
       ) : (
         <div style={{ display: "grid", gap: "0.75rem", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))" }}>
           {conversations.slice(0, 8).map((conversation) => (
-            <article key={conversation.visitor_id} className="card" style={{ padding: "1.25rem" }}>
+            <article key={conversation.visitor_id} className="rounded-[20px] border border-[#e6e6e3] bg-white shadow-[0_1px_2px_rgba(17,17,16,0.04)]" style={{ padding: "1.25rem" }}>
               {/* Visitor header */}
               <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap", marginBottom: "1rem" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.625rem", minWidth: 0 }}>
@@ -90,7 +90,7 @@ export function WidgetHistoryPanel({ history, onSearch, exportCsvUrl, exportJson
                     </p>
                   </div>
                 </div>
-                <Circle size={8} style={{ color: "#5EC99A", fill: "#5EC99A", flexShrink: 0 }} className="pulse" />
+                <Circle size={8} style={{ color: "#137333", fill: "#137333", flexShrink: 0 }} className="pulse" />
               </div>
 
               {/* Message thread */}

@@ -24,6 +24,7 @@ from app.models.schemas import (
     ChatRequest,
     ChatResponse,
     DocumentItem,
+    FeedbackList,
     AdminApiKey,
     AdminApiKeyCreate,
     AdminApiKeyUpdate,
@@ -1630,6 +1631,14 @@ async def widget_history_export(user_id: str = Query(...), format: str = Query(d
 async def history(user_id: str = Query(...), limit: int = Query(default=100, ge=1, le=500), user: dict = Depends(get_current_user), db: DatabaseService = Depends(get_db)) -> list[dict]:
     # Issue #24: bounded - the DB returns at most `limit` rows.
     return await db.get_history(user_id=user["workspace"], limit=limit)
+
+
+@router.get("/feedback", response_model=FeedbackList)
+async def feedback(limit: int = Query(default=100, ge=1, le=100), user: dict = Depends(get_current_user), db: DatabaseService = Depends(get_db)) -> dict:
+    # Real visitor feedback rows for the owner's workspace, newest
+    # first. Workspace-scoped: the owner only ever sees their own rows.
+    rows = await db.get_widget_feedback(owner_user_id=user["workspace"], limit=limit)
+    return {"feedback": rows}
 
 
 @router.get("/documents", response_model=list[DocumentItem])

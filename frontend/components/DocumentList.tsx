@@ -26,7 +26,7 @@ export function DocumentList({ documents, onDelete, onRetry }: Props) {
           Sources
         </p>
         {documents.length > 0 && (
-          <span className="rounded-full border border-[#E1E7F0] bg-[#F5F8FE] px-2 py-0.5 text-[11px] font-semibold text-[#39424F]">
+          <span className="rounded-full border border-[#e6e6e3] bg-[#f4f4f2] px-2 py-0.5 text-[11px] font-semibold text-[#3a3a37]">
             {readyCount}/{documents.length} ready
           </span>
         )}
@@ -38,7 +38,7 @@ export function DocumentList({ documents, onDelete, onRetry }: Props) {
           documents.map((document) => (
             <div
               key={document.id}
-              className="card-sm"
+              className="rounded-2xl border border-[#e6e6e3] bg-[#f4f4f2]"
               style={{ padding: "0.625rem 0.75rem", display: "flex", alignItems: "center", gap: "0.625rem" }}
             >
               <div
@@ -47,7 +47,7 @@ export function DocumentList({ documents, onDelete, onRetry }: Props) {
                   height: 28,
                   borderRadius: 6,
                   background: "var(--accent-dim)",
-                  border: "1px solid rgba(1,86,249,0.25)",
+                  border: "1px solid rgba(35,40,35,0.25)",
                   display: "grid",
                   placeItems: "center",
                   flexShrink: 0,
@@ -76,7 +76,7 @@ export function DocumentList({ documents, onDelete, onRetry }: Props) {
                         ? "bg-rose-400"
                         : document.status === "processing"
                           ? "bg-amber-300"
-                          : "bg-[#5EC99A]"
+                          : "bg-[#137333]"
                     }`}
                   />
                   <p style={{ fontSize: "0.6875rem", color: "var(--text-tertiary)" }}>
@@ -119,7 +119,7 @@ export function DocumentList({ documents, onDelete, onRetry }: Props) {
                     flexShrink: 0,
                   }}
                   onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLButtonElement).style.background = "rgba(1,86,249,0.08)";
+                    (e.currentTarget as HTMLButtonElement).style.background = "rgba(35,40,35,0.08)";
                     (e.currentTarget as HTMLButtonElement).style.color = "var(--accent-light)";
                   }}
                   onMouseLeave={(e) => {
