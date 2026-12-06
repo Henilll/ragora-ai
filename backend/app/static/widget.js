@@ -1,5 +1,23 @@
-/* Ragora Widget v5 - drop-in replacement for backend/app/static/widget.js (v2/v3 contract kept)
- * v4 fixes, from live-site reports:
+/* Ragora Widget v6 - drop-in replacement for backend/app/static/widget.js (v2/v3 contract kept)
+ * v6, ChatBot.com-level redesign (Dec 2026, from a live browser inspection
+ * of chatbot.com's own Text/LiveChat widget):
+ * - Launcher is a 60px accent circle with a white chat-bubble icon, plus a
+ *   persistent "Write a message..." pill beside it when minimised. Typing
+ *   in the pill and hitting Enter opens the panel and sends the message.
+ * - No coloured header bar. Top row has Expand, menu and Close controls;
+ *   below it an agent card (avatar, green online dot, title, "AI assistant").
+ *   Sound and New chat moved into the menu.
+ * - Panel is light #F6F6F7, 400x775px, radius 18px. Bot replies have no
+ *   bubble - plain text with the brand avatar; user bubbles are solid
+ *   accent with a grey "Read" receipt once answered. No timestamps.
+ * - Dismissible privacy banner above the pill input; input is a pill with
+ *   a circular send arrow that stays grey until text is typed.
+ * - Default accent is now #0066FF (the inspected widget's blue). Saved
+ *   widget configs keep their own accent - only the fallback changed.
+ * - Behaviour is unchanged: same config/chat SSE contract, streaming,
+ *   sources dedup, feedback, regenerate, lead card, sounds, restore,
+ *   visit beacon, allowlist, owner-wins theme.
+ * v5, from the live portfolio check:
  * - Position flash: the launcher used to appear on the left, then jump right,
  *   because the root had no left/right class until the config fetch returned.
  *   v4 hides the root until the first brand pass, and defaults to the right.
@@ -195,10 +213,10 @@
       open: false, streaming: false, abort: null, lastUserMessage: "",
       config: {
         title: "Ask AI", welcome_message: "Hi. Ask me anything from these documents.",
-        theme: "auto", accent_color: "#E8490F", secondary_color: "#161513",
-        logo_url: "", icon_label: "AI", launcher_style: "pill",
-        launcher_circle_size: 60, launcher_pill_size: 56, border_radius: 14,
-        launcher_label: "Chat with AI", input_placeholder: "Ask a question",
+        theme: "auto", accent_color: "#0066FF", secondary_color: "#161513",
+        logo_url: "", icon_label: "AI", launcher_style: "circle",
+        launcher_circle_size: 60, launcher_pill_size: 56, border_radius: 18,
+        launcher_label: "Chat with AI", input_placeholder: "Write a message...",
         position: "bottom-right", collect_leads: false, suggested_questions: [], is_enabled: true
       },
       messages: []
@@ -215,12 +233,13 @@
     document.body.appendChild(root);
     var style = document.createElement("style");
     style.textContent = [
-      "#" + root.id + "{position:fixed;bottom:20px;z-index:2147483647;display:flex;flex-direction:column;align-items:flex-end;font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;--rag2-accent:#E8490F;--rag2-head:#161513;--rag2-accent-text:#fff;--rag2-radius:14px}",
+      "#" + root.id + "{position:fixed;bottom:20px;z-index:2147483647;display:flex;flex-direction:column;align-items:flex-end;font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;--rag2-accent:#0066FF;--rag2-head:#161513;--rag2-accent-text:#fff;--rag2-radius:18px}",
       "#" + root.id + ".rag2-left{left:20px;align-items:flex-start}",
       "#" + root.id + ".rag2-right{right:20px;align-items:flex-end}",
       "#" + root.id + " *{box-sizing:border-box}",
-      ".rag2-panel{width:min(400px,calc(100vw - 24px));height:min(640px,calc(100vh - 100px));margin-bottom:12px;border:1px solid rgba(120,130,150,.32);border-radius:var(--rag2-radius);overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.38);display:none;flex-direction:column;background:#FFFEFA;color:#161513}",
+      ".rag2-panel{position:relative;width:min(400px,calc(100vw - 24px));height:min(775px,calc(100vh - 40px));margin-bottom:12px;border:1px solid rgba(0,0,0,.08);border-radius:var(--rag2-radius);overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.28);display:none;flex-direction:column;background:#F6F6F7;color:#161513}",
       ".rag2-panel.open{display:flex;animation:rag2in .3s cubic-bezier(.22,1,.36,1)}",
+      ".rag2-panel.expanded{width:min(680px,calc(100vw - 24px));height:min(900px,calc(100vh - 40px))}",
       "@keyframes rag2in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}",
       "@keyframes rag2msg{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}",
       "@keyframes rag2sheet{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}",
@@ -228,32 +247,55 @@
       ".rag2-launch{transition:transform .18s ease,box-shadow .18s ease}.rag2-launch:hover{transform:translateY(-2px);box-shadow:0 18px 44px rgba(0,0,0,.35)}.rag2-launch:active{transform:scale(.97)}",
       ".rag2-launch{position:relative}",
       ".rag2-unread{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#E8490F;color:#fff;font-size:11px;font-weight:800;display:none;place-items:center;border:2px solid #fff;animation:rag2pulse 1.6s ease infinite}",
-      ".rag2-day{align-self:center;font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.65;border:1px solid rgba(120,130,150,.35);padding:3px 9px;border-radius:999px}",
-      ".rag2-typing i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--rag2-accent);margin-right:3px;animation:rag2typing 1s infinite}",
+      ".rag2-typing i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#5b6470;margin-right:3px;animation:rag2typing 1s infinite}",
       ".rag2-typing i:nth-child(2){animation-delay:.15s}.rag2-typing i:nth-child(3){animation-delay:.3s}",
       "@keyframes rag2typing{0%,100%{opacity:.3}50%{opacity:1}}",
       ".rag2-handle{display:none}",
-      ".rag2-panel:not(.dark) .rag2-bot{background:rgba(120,130,150,.10);border:1px solid rgba(120,130,150,.30);border-left:3px solid var(--rag2-accent)}",
-      ".rag2-panel:not(.dark) .rag2-msg{box-shadow:0 1px 3px rgba(0,0,0,.08)}",
+      ".rag2-panel:not(.dark) .rag2-msg{box-shadow:none}",
       ".rag2-chip:focus-visible,.rag2-input:focus-visible,.rag2-send:focus-visible,.rag2-stop:focus-visible,.rag2-launch:focus-visible{outline:2px solid var(--rag2-accent);outline-offset:2px}",
       "@media (prefers-reduced-motion:reduce){.rag2-panel.open{animation:none}.rag2-cursor{animation:none}.rag2-typing i{animation:none}.rag2-launch:hover{transform:none}.rag2-msg{animation:none}.rag2-unread{animation:none}}",
       ".rag2-panel.dark{background:#0C0E11;color:#F2EFE7}",
-      ".rag2-topbar{height:4px;background:var(--rag2-accent);flex-shrink:0}",
-      ".rag2-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--rag2-head);color:#fff;flex-shrink:0}",
-      ".rag2-mark{width:48px;height:48px;flex-shrink:0;display:grid;place-items:center;background:var(--rag2-accent);color:var(--rag2-accent-text);font-weight:800;font-size:14px;border-radius:10px;overflow:hidden}",
-      ".rag2-mark img{width:100%;height:100%;object-fit:contain}",
-      ".rag2-head h3{font-size:16px;line-height:1.2;margin:0}",
-      ".rag2-head p{font-size:11px;line-height:1.3;margin:2px 0 0;opacity:.75;font-family:ui-monospace,Menlo,monospace}",
-      ".rag2-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#34d399;margin-right:5px}",
-      ".rag2-hbtn{margin-left:auto;display:flex;gap:6px}",
-      ".rag2-hbtn button{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-family:ui-monospace,Menlo,monospace;font-size:11px;padding:5px 8px;border-radius:6px;cursor:pointer}",
+      ".rag2-controls{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 0;flex-shrink:0}",
+      ".rag2-ctl-group{display:flex;gap:6px}",
+      ".rag2-ctl{width:32px;height:32px;border:0;border-radius:50%;background:rgba(120,130,150,.14);color:#5b6470;display:grid;place-items:center;cursor:pointer;flex-shrink:0}",
+      ".rag2-ctl:hover{background:rgba(120,130,150,.24)}",
+      ".rag2-menu{position:absolute;top:50px;right:12px;background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px;display:none;flex-direction:column;min-width:170px;z-index:5}",
+      ".rag2-menu.open{display:flex}",
+      ".rag2-menu button{border:0;background:none;color:#161513;font-size:13px;text-align:left;padding:9px 10px;border-radius:8px;cursor:pointer;font-family:inherit}",
+      ".rag2-menu button:hover{background:rgba(120,130,150,.12)}",
+      ".rag2-agent{margin:8px 14px 0;background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:14px;padding:14px 12px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px;flex-shrink:0}",
+      ".rag2-agent-ava{position:relative;margin-bottom:6px}",
+      ".rag2-agent .rag2-avatar{width:46px;height:46px;border-radius:50%;font-size:15px;margin-top:0}",
+      ".rag2-online{position:absolute;top:0;right:0;width:12px;height:12px;border-radius:50%;background:#268750;border:2px solid #fff}",
+      ".rag2-agent-name{font-size:15px;font-weight:700;line-height:1.3}",
+      ".rag2-agent-sub{font-size:12px;color:#6b7280;line-height:1.3}",
+      ".rag2-privacy{margin:0 14px 10px;background:rgba(120,130,150,.10);border-radius:10px;padding:9px 11px;font-size:12px;line-height:1.45;display:flex;gap:8px;align-items:flex-start;flex-shrink:0;color:inherit}",
+      ".rag2-privacy span{flex:1}",
+      ".rag2-privacy-x{border:0;background:none;color:#6b7280;font-size:15px;line-height:1;padding:0;cursor:pointer;flex-shrink:0}",
+      ".rag2-dock{display:flex;align-items:center;gap:10px}",
+      ".rag2-ready .rag2-dock{animation:rag2pop .28s ease}",
+      ".rag2-dock-input{flex:1;min-width:0;max-width:225px;height:60px;background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:999px;box-shadow:0 14px 40px rgba(0,0,0,.25);display:flex;align-items:center;gap:6px;padding:0 8px 0 6px}",
+      ".rag2-dock-x{border:0;background:none;color:#9aa0a6;font-size:18px;line-height:1;padding:0 2px;cursor:pointer;flex-shrink:0}",
+      ".rag2-dock-text{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:14px;color:#161513;font-family:inherit;padding:0}",
+      ".rag2-dock-text::placeholder{color:#9aa0a6}",
+      ".rag2-dock-send{width:36px;height:36px;border:0;border-radius:50%;background:#BABABA;color:#fff;font-size:17px;font-weight:700;padding:0;cursor:pointer;flex-shrink:0;display:grid;place-items:center}",
+      ".rag2-dock-send.on{background:var(--rag2-accent)}",
+      ".rag2-panel.dark .rag2-agent{background:#17191D;border-color:rgba(255,255,255,.08)}",
+      ".rag2-panel.dark .rag2-agent-sub{color:#9aa0a6}",
+      ".rag2-panel.dark .rag2-ctl{background:rgba(255,255,255,.1);color:#c7cdd6}",
+      ".rag2-panel.dark .rag2-menu{background:#17191D;border-color:rgba(255,255,255,.12)}",
+      ".rag2-panel.dark .rag2-menu button{color:#F2EFE7}",
+      ".rag2-panel.dark .rag2-menu button:hover{background:rgba(255,255,255,.08)}",
+      ".rag2-panel.dark .rag2-privacy{background:rgba(255,255,255,.07)}",
+      ".rag2-panel.dark .rag2-dock-input{background:#17191D;border-color:rgba(255,255,255,.12)}",
+      ".rag2-panel.dark .rag2-dock-text{color:#F2EFE7}",
+      ".rag2-panel.dark .rag2-dock-text::placeholder{color:#6b7280}",
       ".rag2-msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}",
       ".rag2-row{display:flex;gap:8px;align-items:flex-start;max-width:96%}",
       ".rag2-row .rag2-msg{flex:1;min-width:0}",
-      ".rag2-avatar{width:28px;height:28px;flex-shrink:0;display:grid;place-items:center;background:var(--rag2-accent);color:var(--rag2-accent-text);font-weight:800;font-size:11px;border-radius:8px;overflow:hidden;margin-top:2px}",
+      ".rag2-avatar{width:28px;height:28px;flex-shrink:0;display:grid;place-items:center;background:var(--rag2-accent);color:var(--rag2-accent-text);font-weight:800;font-size:11px;border-radius:50%;overflow:hidden;margin-top:2px}",
       ".rag2-avatar img{width:100%;height:100%;object-fit:contain}",
-      ".rag2-hbtn button{width:32px;height:32px;padding:0;display:grid;place-items:center;border-radius:8px}",
-      ".rag2-welcome{border:1px solid rgba(120,130,150,.28);border-radius:10px;padding:12px;background:rgba(120,130,150,.08)}",
+      ".rag2-welcome{padding:2px 0}",
       ".rag2-welcome p{margin:0;font-size:14px;line-height:1.55}",
       ".rag2-more{border:0;background:none;color:var(--rag2-accent);font-size:12px;font-weight:700;padding:6px 0 0;cursor:pointer}",
       ".rag2-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}",
@@ -272,9 +314,9 @@
       ".rag2-msg table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}",
       ".rag2-msg th,.rag2-msg td{border:1px solid rgba(120,130,150,.3);padding:5px 7px;text-align:left}",
       ".rag2-msg a{color:var(--rag2-accent);text-decoration:underline}",
-      ".rag2-bot{align-self:flex-start;background:rgba(120,130,150,.12);border-left:3px solid var(--rag2-accent);border-radius:14px 14px 14px 4px}",
-      ".rag2-user{align-self:flex-end;background:var(--rag2-accent);color:var(--rag2-accent-text);border:1px solid rgba(120,130,150,.30);border-radius:14px 14px 4px 14px}",
-      ".rag2-meta{font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;opacity:.6;margin-top:7px}",
+      ".rag2-bot{align-self:flex-start;background:transparent;border:0;box-shadow:none;padding:2px 0}",
+      ".rag2-user{align-self:flex-end;background:var(--rag2-accent);color:var(--rag2-accent-text);border:1px solid rgba(120,130,150,.30);border-radius:18px 18px 4px 18px}",
+      ".rag2-read{align-self:flex-end;font-size:11px;color:#6b7280;margin-top:-8px}",
       ".rag2-src{margin-top:8px;border-top:1px solid rgba(120,130,150,.25);padding-top:6px}",
       ".rag2-src summary{cursor:pointer;font-family:ui-monospace,Menlo,monospace;font-size:11px;opacity:.8}",
       ".rag2-src a{display:block;font-size:12px;margin-top:4px;color:var(--rag2-accent)}",
@@ -291,22 +333,23 @@
       ".rag2-lead input,.rag2-lead textarea{width:100%;border:1px solid rgba(120,130,150,.35);border-radius:8px;background:transparent;color:inherit;padding:8px 10px;font-size:13px;margin-bottom:7px;outline:none;font-family:inherit}",
       ".rag2-lead button{border:0;background:var(--rag2-accent);color:var(--rag2-accent-text);font-weight:700;font-size:13px;padding:8px 14px;border-radius:8px;cursor:pointer}",
       ".rag2-lead button.ghost{background:transparent;color:inherit;border:1px solid rgba(120,130,150,.35);margin-left:6px}",
-      ".rag2-foot{border-top:1px solid rgba(120,130,150,.25);padding:10px;display:flex;gap:8px;align-items:flex-end;flex-shrink:0}",
-      ".rag2-input{flex:1;min-width:0;border:1px solid rgba(120,130,150,.35);border-radius:10px;background:transparent;color:inherit;padding:9px 11px;font-size:14px;outline:none;resize:none;max-height:84px;font-family:inherit;line-height:1.45}",
+      ".rag2-foot{border-top:0;padding:10px 12px 12px;display:flex;gap:8px;align-items:flex-end;flex-shrink:0}",
+      ".rag2-input{flex:1;min-width:0;border:1px solid rgba(0,0,0,.12);border-radius:999px;background:#fff;color:inherit;padding:10px 14px;font-size:14px;outline:none;resize:none;max-height:84px;font-family:inherit;line-height:1.45}",
       ".rag2-send{border:1px solid rgba(120,130,150,.35);border-radius:50%;background:var(--rag2-accent);color:var(--rag2-accent-text);font-weight:700;font-size:18px;width:42px;height:42px;padding:0;cursor:pointer;flex-shrink:0}",
-      ".rag2-send:disabled{opacity:.5;cursor:not-allowed}",
+      ".rag2-send:disabled{background:#BABABA;border-color:#BABABA;opacity:1;cursor:not-allowed}",
       ".rag2-send{transition:transform .15s ease}.rag2-send:hover{transform:scale(1.06)}.rag2-send:active{transform:scale(.95)}",
-      ".rag2-stop{border:1px solid rgba(120,130,150,.4);background:transparent;color:inherit;border-radius:10px;height:42px;padding:0 11px;cursor:pointer;flex-shrink:0}",
+      ".rag2-stop{border:1px solid rgba(120,130,150,.4);background:transparent;color:inherit;border-radius:999px;height:42px;padding:0 11px;cursor:pointer;flex-shrink:0}",
       ".rag2-powered{text-align:center;padding:7px 10px 9px;border-top:1px solid rgba(120,130,150,.18);font-size:11px;opacity:.7;text-decoration:none;color:inherit;flex-shrink:0}",
+      ".rag2-panel.dark .rag2-input{background:#17191D;border-color:rgba(255,255,255,.15);color:#F2EFE7}",
       ".rag2-jump{align-self:center;border:1px solid rgba(120,130,150,.4);background:var(--rag2-head);color:#fff;font-size:11px;font-family:ui-monospace,Menlo,monospace;padding:4px 9px;border-radius:999px;cursor:pointer;position:sticky;bottom:0}",
-      ".rag2-launch{display:flex;align-items:center;gap:9px;border:1px solid rgba(0,0,0,.15);border-radius:999px;cursor:pointer;box-shadow:0 14px 40px rgba(0,0,0,.30);font-weight:700;font-size:14px;background:var(--rag2-accent);color:var(--rag2-accent-text);padding:0 16px 0 6px}",
+      ".rag2-launch{display:flex;align-items:center;gap:9px;border:0;border-radius:999px;cursor:pointer;box-shadow:0 14px 40px rgba(0,0,0,.30);font-weight:700;font-size:14px;background:var(--rag2-accent);color:var(--rag2-accent-text);padding:0 16px 0 6px}",
       ".rag2-ready .rag2-launch{animation:rag2pop .28s ease}",
       "@keyframes rag2pop{from{opacity:0;transform:scale(.92) translateY(6px)}to{opacity:1;transform:none}}",
-      ".rag2-launch.circle{padding:0;width:56px;justify-content:center}",
+      ".rag2-launch.circle{padding:0;width:60px;height:60px;justify-content:center}",
       ".rag2-launch-icon{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.28);display:grid;place-items:center;font-size:12px;font-weight:800;overflow:hidden;flex-shrink:0}",
       ".rag2-launch-icon img{width:100%;height:100%;object-fit:contain}",
       ".rag2-launch-dot{width:8px;height:8px;border-radius:50%;background:#34d399;flex-shrink:0}",
-      "@media (max-width:520px){#" + root.id + "{left:12px;right:12px;bottom:12px}.rag2-panel{width:calc(100vw - 24px);height:calc(100dvh - 96px);margin-bottom:10px;border-radius:18px 18px 0 0}.rag2-handle{display:block;width:36px;height:4px;border-radius:999px;background:rgba(120,130,150,.45);margin:8px auto 0;flex-shrink:0}}"
+      "@media (max-width:520px){#" + root.id + "{left:12px;right:12px;bottom:12px}.rag2-panel{width:calc(100vw - 24px);height:calc(100dvh - 96px);margin-bottom:10px;border-radius:18px 18px 0 0}.rag2-dock{width:100%}.rag2-handle{display:block;width:36px;height:4px;border-radius:999px;background:rgba(120,130,150,.45);margin:8px auto 0;flex-shrink:0}}"
     ].join("");
     document.head.appendChild(style);
 
@@ -359,15 +402,7 @@
     }
     function timeNow() { var d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
     function todayISO() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-    function dayLabel(day) {
-      var today = todayISO();
-      if (day === today) return "Today";
-      var y = new Date(); y.setDate(y.getDate() - 1);
-      var yday = y.getFullYear() + "-" + String(y.getMonth() + 1).padStart(2, "0") + "-" + String(y.getDate()).padStart(2, "0");
-      if (day === yday) return "Yesterday";
-      try { return new Date(day + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return day; }
-    }
-    var unreadCount = 0, lastDay = "";
+    var unreadCount = 0;
     function setUnread(n) {
       unreadCount = n;
       var badge = launcher.querySelector(".rag2-unread");
@@ -379,11 +414,14 @@
     var panel = document.createElement("div");
     panel.className = "rag2-panel"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "Chat");
     panel.innerHTML =
-      '<div class="rag2-topbar"></div><div class="rag2-handle"></div>' +
-      '<div class="rag2-head"><div class="rag2-mark"></div><div><h3></h3><p><span class="rag2-dot"></span><span class="rag2-sub">Answers from your documents</span></p></div>' +
-      '<div class="rag2-hbtn"><button type="button" class="rag2-sound" aria-label="Turn sound off" title="Sound on/off"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button><button type="button" class="rag2-new" aria-label="New chat" title="New chat"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="rag2-close" aria-label="Close chat" title="Close"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div></div>' +
+      '<div class="rag2-handle"></div>' +
+      '<div class="rag2-controls"><button type="button" class="rag2-ctl rag2-expand" aria-label="Expand chat" title="Expand"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>' +
+      '<div class="rag2-ctl-group"><button type="button" class="rag2-ctl rag2-menu-btn" aria-label="More options" title="More options"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button><button type="button" class="rag2-ctl rag2-close" aria-label="Close chat" title="Close"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div></div>' +
+      '<div class="rag2-menu"><button type="button" class="rag2-menu-sound">Sound: On</button><button type="button" class="rag2-menu-new">New chat</button></div>' +
+      '<div class="rag2-agent"><div class="rag2-agent-ava"><div class="rag2-avatar"></div><span class="rag2-online"></span></div><div class="rag2-agent-name"></div><div class="rag2-agent-sub">AI assistant</div></div>' +
       '<div class="rag2-msgs" aria-live="polite"></div>' +
       '<div class="rag2-status" hidden></div>' +
+      '<div class="rag2-privacy" hidden><span>Your privacy matters. The data you share is protected and secure.</span><button type="button" class="rag2-privacy-x" aria-label="Dismiss">\u00d7</button></div>' +
       '<form class="rag2-foot"><textarea class="rag2-input" rows="1" autocomplete="off" aria-label="Type your message"></textarea>' +
       '<button type="button" class="rag2-stop" hidden>Stop</button><button class="rag2-send" type="submit" aria-label="Send message">\u2191</button></form>' +
       '<a class="rag2-powered" href="https://ragora-ai.vercel.app" target="_blank" rel="noopener noreferrer">Powered by Ragora</a>';
@@ -393,10 +431,26 @@
     var inputEl = panel.querySelector(".rag2-input");
     var sendBtn = panel.querySelector(".rag2-send");
     var stopBtn = panel.querySelector(".rag2-stop");
+    var privacyEl = panel.querySelector(".rag2-privacy");
+    var privacyKey = "ragora_v2_" + widgetId + "_privacy";
+    var privacyDismissed = false;
+    try { privacyDismissed = localStorage.getItem(privacyKey) === "1"; } catch (e) {}
     var launcher = document.createElement("button");
     launcher.className = "rag2-launch"; launcher.setAttribute("aria-expanded", "false");
-    launcher.innerHTML = '<span class="rag2-launch-icon"></span><span class="rag2-launch-label"></span><span class="rag2-launch-dot"></span><span class="rag2-unread"></span>';
-    root.appendChild(launcher);
+    launcher.innerHTML = '<span class="rag2-unread"></span>';
+    var dock = document.createElement("div");
+    dock.className = "rag2-dock";
+    var dockInput = document.createElement("input");
+    dockInput.className = "rag2-dock-text"; dockInput.placeholder = "Write a message..."; dockInput.setAttribute("aria-label", "Write a message");
+    var dockX = document.createElement("button");
+    dockX.type = "button"; dockX.className = "rag2-dock-x"; dockX.setAttribute("aria-label", "Hide"); dockX.textContent = "\u00d7";
+    var dockSend = document.createElement("button");
+    dockSend.type = "button"; dockSend.className = "rag2-dock-send"; dockSend.setAttribute("aria-label", "Send message"); dockSend.textContent = "\u2191";
+    var dockInputWrap = document.createElement("div");
+    dockInputWrap.className = "rag2-dock-input";
+    dockInputWrap.appendChild(dockX); dockInputWrap.appendChild(dockInput); dockInputWrap.appendChild(dockSend);
+    dock.appendChild(dockInputWrap); dock.appendChild(launcher);
+    root.appendChild(dock);
 
     function setStatus(text) {
       if (text) { statusEl.textContent = text; statusEl.hidden = false; }
@@ -418,10 +472,31 @@
         state.messages = parsed; return true;
       } catch (e) { return false; }
     }
+    var BUBBLE_SVG = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
+    var dockHidden = false;
+    function updateSoundItem() { var b = panel.querySelector(".rag2-menu-sound"); if (b) b.textContent = "Sound: " + (soundOn ? "On" : "Off"); }
+    function setLauncherContent(circle) {
+      launcher.innerHTML = "";
+      if (circle) {
+        var span = document.createElement("span");
+        span.innerHTML = BUBBLE_SVG;
+        span.style.display = "grid"; span.style.placeItems = "center";
+        launcher.appendChild(span);
+      } else {
+        var icon = document.createElement("span"); icon.className = "rag2-launch-icon";
+        var label = document.createElement("span"); label.className = "rag2-launch-label";
+        label.textContent = state.config.launcher_label || "Chat with AI";
+        var dot = document.createElement("span"); dot.className = "rag2-launch-dot";
+        launcher.appendChild(icon); launcher.appendChild(label); launcher.appendChild(dot);
+        setLogo(icon, "launch");
+      }
+      var badge = document.createElement("span"); badge.className = "rag2-unread";
+      launcher.appendChild(badge);
+    }
     function setThemeAndBrand() {
       var dark = resolveTheme() === "dark";
       panel.classList.toggle("dark", dark);
-      var accent = isHex(state.config.accent_color) ? state.config.accent_color : "#E8490F";
+      var accent = isHex(state.config.accent_color) ? state.config.accent_color : "#0066FF";
       var head = isHex(state.config.secondary_color) ? state.config.secondary_color : "#161513";
       root.style.setProperty("--rag2-accent", accent);
       root.style.setProperty("--rag2-head", head);
@@ -431,41 +506,68 @@
       root.classList.add(state.config.position === "bottom-left" ? "rag2-left" : "rag2-right");
       root.classList.add("rag2-ready");
       root.style.visibility = "visible";
-      panel.querySelector("h3").textContent = state.config.title;
-      var sub = panel.querySelector(".rag2-sub");
-      if (sub) sub.textContent = state.config.company_name ? state.config.company_name + " - Answers from your documents" : "Answers from your documents";
+      panel.querySelector(".rag2-agent-name").textContent = state.config.title;
       panel.setAttribute("aria-label", state.config.title);
-      inputEl.placeholder = state.config.input_placeholder || "Ask a question";
-      setLogo(panel.querySelector(".rag2-mark"), "mark");
-      var circle = state.config.launcher_style === "circle";
+      inputEl.placeholder = state.config.input_placeholder || "Write a message...";
+      dockInput.placeholder = state.config.input_placeholder || "Write a message...";
+      setAvatar(panel.querySelector(".rag2-agent .rag2-avatar"));
+      var circle = state.config.launcher_style !== "pill";
       launcher.classList.toggle("circle", circle);
       var size = circle ? clamp(state.config.launcher_circle_size, 44, 96) : clamp(state.config.launcher_pill_size, 44, 80);
       launcher.style.height = size + "px";
-      if (circle) launcher.style.width = size + "px";
-      launcher.querySelector(".rag2-launch-label").textContent = circle ? "" : (state.config.launcher_label || "Chat with AI");
-      launcher.querySelector(".rag2-launch-label").style.display = circle ? "none" : "";
-      setLogo(launcher.querySelector(".rag2-launch-icon"), "launch");
+      if (circle) launcher.style.width = size + "px"; else launcher.style.width = "";
+      setLauncherContent(circle);
+      setUnread(unreadCount);
+      dockInputWrap.style.display = (circle && !dockHidden) ? "" : "none";
+      dock.style.display = state.open ? "none" : "";
       launcher.setAttribute("aria-label", state.open ? "Close chat" : "Open chat: " + state.config.title);
-      var snd = panel.querySelector(".rag2-sound");
-      if (snd) { snd.style.opacity = soundOn ? "1" : "0.45"; snd.setAttribute("aria-label", soundOn ? "Turn sound off" : "Turn sound on"); }
+      updateSoundItem();
+      privacyEl.hidden = privacyDismissed;
     }
-    function openChat() { state.open = true; setUnread(0); panel.classList.add("open"); launcher.setAttribute("aria-expanded", "true"); launcher.setAttribute("aria-label", "Close chat"); inputEl.focus(); }
+    function openChat() { state.open = true; setUnread(0); panel.classList.add("open"); dock.style.display = "none"; launcher.setAttribute("aria-expanded", "true"); launcher.setAttribute("aria-label", "Close chat"); inputEl.focus(); }
     function closeChat() { state.open = false; panel.classList.remove("open"); launcher.setAttribute("aria-expanded", "false"); setThemeAndBrand(); }
     function toggleChat() { state.open ? closeChat() : openChat(); }
     launcher.onclick = toggleChat;
-    panel.querySelector(".rag2-sound").onclick = function () {
+    panel.querySelector(".rag2-menu-btn").onclick = function (e) { e.stopPropagation(); panel.querySelector(".rag2-menu").classList.toggle("open"); };
+    document.addEventListener("click", function (e) {
+      var menu = panel.querySelector(".rag2-menu");
+      if (!menu || !menu.classList.contains("open")) return;
+      if (e.target.closest && (e.target.closest(".rag2-menu") || e.target.closest(".rag2-menu-btn"))) return;
+      menu.classList.remove("open");
+    });
+    panel.querySelector(".rag2-menu-sound").onclick = function () {
       soundOn = !soundOn;
       try { localStorage.setItem(soundKey, soundOn ? "1" : "0"); } catch (e) {}
-      var sb = panel.querySelector(".rag2-sound");
-      sb.style.opacity = soundOn ? "1" : "0.45";
-      sb.setAttribute("aria-label", soundOn ? "Turn sound off" : "Turn sound on");
+      updateSoundItem();
+      panel.querySelector(".rag2-menu").classList.remove("open");
       if (soundOn) playSound("receive");
     };
-    panel.querySelector(".rag2-close").onclick = closeChat;
-    panel.querySelector(".rag2-new").onclick = function () {
+    panel.querySelector(".rag2-menu-new").onclick = function () {
+      panel.querySelector(".rag2-menu").classList.remove("open");
       state.messages = []; try { localStorage.removeItem(storeKey); } catch (e) {}
       msgsEl.innerHTML = ""; showWelcome(); inputEl.focus();
     };
+    panel.querySelector(".rag2-expand").onclick = function () { panel.classList.toggle("expanded"); };
+    panel.querySelector(".rag2-close").onclick = closeChat;
+    panel.querySelector(".rag2-privacy-x").onclick = function () {
+      privacyDismissed = true;
+      try { localStorage.setItem(privacyKey, "1"); } catch (e) {}
+      privacyEl.hidden = true;
+    };
+    function dockSendNow() {
+      var v = dockInput.value.trim(); if (!v) return;
+      dockInput.value = ""; dockSend.classList.remove("on");
+      openChat();
+      sendText(v);
+    }
+    dockInput.addEventListener("input", function () { dockSend.classList.toggle("on", !!this.value.trim()); });
+    dockInput.addEventListener("focus", function () {
+      if (this.value.trim()) { inputEl.value = this.value; this.value = ""; dockSend.classList.remove("on"); updateSend(); }
+      openChat();
+    });
+    dockInput.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); dockSendNow(); } });
+    dockSend.onclick = dockSendNow;
+    dockX.onclick = function () { dockHidden = true; dockInputWrap.style.display = "none"; };
     msgsEl.addEventListener("scroll", function () {
       var jump = msgsEl.querySelector(".rag2-jump");
       if (jump) jump.style.display = nearBottom() ? "none" : "block";
@@ -558,19 +660,21 @@
         node.appendChild(det);
       }
     }
+    // "Read" receipt under the latest user message once the bot answers.
+    function markLastUserRead() {
+      var users = msgsEl.querySelectorAll(".rag2-user");
+      var last = users[users.length - 1];
+      if (!last) return;
+      var next = last.nextSibling;
+      if (next && next.classList && next.classList.contains("rag2-read")) return;
+      var r = document.createElement("div"); r.className = "rag2-read"; r.textContent = "Read";
+      msgsEl.insertBefore(r, next);
+    }
     function addMessage(msg, opts) {
       opts = opts || {};
-      if (msg.day && msg.day !== lastDay) {
-        lastDay = msg.day;
-        var sep = document.createElement("div"); sep.className = "rag2-day"; sep.textContent = dayLabel(msg.day);
-        msgsEl.appendChild(sep);
-      }
       var node = document.createElement("div");
       node.className = "rag2-msg " + (msg.role === "user" ? "rag2-user" : "rag2-bot");
       var body = document.createElement("div"); body.className = "rag2-body"; node.appendChild(body);
-      var meta = document.createElement("div"); meta.className = "rag2-meta";
-      meta.textContent = (msg.role === "user" ? "You" : state.config.title) + " - " + (msg.ts || timeNow());
-      node.appendChild(meta);
       if (msg.role === "bot" && !opts.noActions) {
         var acts = document.createElement("div"); acts.className = "rag2-actions";
         var copy = document.createElement("button"); copy.type = "button"; copy.textContent = "Copy";
@@ -785,10 +889,11 @@
         if (!fromJson && botMsg.text) { state.messages.push(botMsg); saveMessages(); }
         if (!fromJson && !botMsg.text) { if (botNode.parentNode && botNode.parentNode.classList && botNode.parentNode.classList.contains("rag2-row")) botNode.parentNode.remove(); else botNode.remove(); }
         if (botMsg.text || fromJson) renderMessageNode(botNode, botMsg);
-        setStatus(null); setStreaming(false); showJumpButton();
+        setStatus(null); setStreaming(false); updateSend(); showJumpButton();
         if (botMsg.text && !state.open) setUnread(unreadCount + 1);
         if (botMsg.text) {
           if (!stopped) playSound("receive");
+          markLastUserRead();
           showFollowups();
           if (LEAD_RE.test(text)) showLeadCard(text);
         }
@@ -840,6 +945,8 @@
         fetch(apiBase + "/widgets/" + encodeURIComponent(widgetId) + "/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor_id: visitorId }) }).catch(function () {});
         if (loadMessages()) {
           state.messages.forEach(function (m) { addMessage(m, { noActions: false }); });
+          var lastStored = state.messages[state.messages.length - 1];
+          if (lastStored && lastStored.role === "bot") markLastUserRead();
           scrollToBottom(true);
         } else {
           showWelcome();
