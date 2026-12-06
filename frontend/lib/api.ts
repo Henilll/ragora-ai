@@ -20,6 +20,9 @@ export type DocumentItem = {
   created_at: string;
   // Issue #18: why the document failed, shown under the status.
   last_error?: string;
+  // Issue #21: extraction coverage - pages with text / total pages.
+  extracted_pages?: number;
+  total_pages?: number;
 };
 
 export type WidgetConfig = {

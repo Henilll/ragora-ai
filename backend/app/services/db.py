@@ -52,7 +52,7 @@ class DatabaseService:
         await self._client.aclose()
         await self._storage_client.aclose()
 
-    async def create_document(self, user_id: str, file_name: str, file_hash: str = "", status: str = "processing", extracted_text: str = "") -> str:
+    async def create_document(self, user_id: str, file_name: str, file_hash: str = "", status: str = "processing", extracted_text: str = "", extracted_pages: int = 0, total_pages: int = 0) -> str:
         document_id = str(uuid4())
         payload = {
             "id": document_id,
@@ -64,16 +64,27 @@ class DatabaseService:
             # Issue #9: stored so a stuck upload can be re-embedded
             # without the original file.
             "extracted_text": extracted_text,
+            # Issue #21: extraction coverage, so scanned PDFs are flagged.
+            "extracted_pages": extracted_pages,
+            "total_pages": total_pages,
         }
         try:
             await self._request("POST", "documents", json=payload)
         except ExternalServiceError as exc:
-            # The migration adding extracted_text has not run yet: retry
-            # without it so uploads keep working, and log the gap.
-            if "extracted_text" not in (exc.detail or ""):
+            # A migration adding one of the newer columns has not run
+            # yet: retry without the missing columns so uploads keep
+            # working, and log the gap.
+            detail = exc.detail or ""
+            missing = [col for col in ("extracted_text", "extracted_pages", "total_pages") if col in detail]
+            if not missing:
                 raise
-            logger.warning("documents.extracted_text column missing - run supabase/document_extracted_text_migration.sql; upload continues without retry support")
-            payload.pop("extracted_text")
+            # The two coverage columns ship in one migration: if either
+            # is missing, both are.
+            if "extracted_pages" in missing or "total_pages" in missing:
+                missing = list(dict.fromkeys(missing + ["extracted_pages", "total_pages"]))
+            logger.warning("documents columns missing (%s) - run the pending document migrations; upload continues without them", ", ".join(missing))
+            for col in missing:
+                payload.pop(col, None)
             await self._request("POST", "documents", json=payload)
         return document_id
 
@@ -98,6 +109,22 @@ class DatabaseService:
             if "extracted_text" not in (exc.detail or ""):
                 raise
             logger.warning("documents.extracted_text column missing - run supabase/document_extracted_text_migration.sql; re-upload continues without retry support")
+
+    async def update_document_coverage(self, document_id: str, extracted_pages: int, total_pages: int) -> None:
+        # Issue #21: extraction coverage for a re-uploaded document.
+        # Coverage is informational - a missing column must never break
+        # the upload, so the error is logged and swallowed.
+        try:
+            await self._request(
+                "PATCH",
+                "documents",
+                params={"id": f"eq.{document_id}"},
+                json={"extracted_pages": extracted_pages, "total_pages": total_pages},
+            )
+        except ExternalServiceError as exc:
+            if "extracted_pages" not in (exc.detail or "") and "total_pages" not in (exc.detail or ""):
+                raise
+            logger.warning("documents coverage columns missing - run supabase/document_extraction_coverage_migration.sql; re-upload continues without coverage")
 
     async def get_user_by_email(self, email: str) -> dict | None:
         response = await self._request(

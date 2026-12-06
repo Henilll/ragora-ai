@@ -62,6 +62,9 @@ create table if not exists public.documents (
   extracted_text text,
   -- Issue #18: why a document failed, shown in the dashboard.
   last_error text not null default '',
+  -- Issue #21: extraction coverage, so scanned PDFs are flagged.
+  extracted_pages integer not null default 0,
+  total_pages integer not null default 0,
   created_at timestamptz not null default now()
 );
 

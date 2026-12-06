@@ -913,10 +913,15 @@ async def upload_pdf(
                 file_name=existing["file_name"],
                 chunk_count=existing["chunk_count"],
                 status="ready",
+                extracted_pages=int(existing.get("extracted_pages") or 0),
+                total_pages=int(existing.get("total_pages") or 0),
             )
+        # Issue #21: extraction coverage - 0/0 for non-PDFs.
+        extracted_pages = 0
+        total_pages = 0
         if is_pdf:
-            text, page_count = extract_pdf_text_and_page_count(file_bytes)
-            if page_count > settings.max_pdf_pages:
+            text, total_pages, extracted_pages = extract_pdf_text_and_page_count(file_bytes)
+            if total_pages > settings.max_pdf_pages:
                 raise HTTPException(status_code=413, detail=f"PDF must be {settings.max_pdf_pages} pages or fewer.")
         elif is_docx:
             text = extract_docx_text(file_bytes)
@@ -933,6 +938,7 @@ async def upload_pdf(
             await db.delete_document_chunks(document_id)
             await db.update_document_status(document_id=document_id, status="processing")
             await db.update_document_extracted_text(document_id, text)
+            await db.update_document_coverage(document_id, extracted_pages, total_pages)
         else:
             document_id = await db.create_document(
                 user_id=workspace,
@@ -940,9 +946,11 @@ async def upload_pdf(
                 file_hash=file_hash,
                 status="processing",
                 extracted_text=text,
+                extracted_pages=extracted_pages,
+                total_pages=total_pages,
             )
         background_tasks.add_task(_process_upload_chunks, db, embeddings, settings, workspace, document_id, chunks)
-        return UploadResponse(document_id=document_id, file_name=filename, chunk_count=len(chunks), status="processing")
+        return UploadResponse(document_id=document_id, file_name=filename, chunk_count=len(chunks), status="processing", extracted_pages=extracted_pages, total_pages=total_pages)
     except HTTPException as exc:
         if document_id:
             await db.update_document_status(document_id=document_id, status="failed", last_error=str(exc.detail)[:500])
