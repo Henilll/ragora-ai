@@ -4,7 +4,8 @@
 -- the table exists, so run this before announcing feedback.
 create table if not exists public.widget_feedback (
   id uuid primary key default gen_random_uuid(),
-  widget_id text not null,
+  -- Issue #25: deleting a widget cascades to its feedback.
+  widget_id text not null references public.chat_widgets (widget_id) on delete cascade,
   owner_user_id text not null,
   visitor_id text not null,
   rating text not null check (rating in ('helpful', 'not_helpful')),

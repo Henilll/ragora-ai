@@ -119,7 +119,8 @@ create table if not exists public.chat_widgets (
 
 create table if not exists public.widget_chats (
   id uuid primary key default gen_random_uuid(),
-  widget_id text not null,
+  -- Issue #25: deleting a widget cascades to its chats.
+  widget_id text not null references public.chat_widgets (widget_id) on delete cascade,
   owner_user_id text not null,
   visitor_id text not null,
   message text not null,
@@ -143,7 +144,8 @@ create index if not exists widget_chats_owner_idx
 -- visit beacon on every page load; the unique key dedupes it to one row).
 create table if not exists public.widget_visits (
   id bigserial primary key,
-  widget_id text not null,
+  -- Issue #25: deleting a widget cascades to its visits.
+  widget_id text not null references public.chat_widgets (widget_id) on delete cascade,
   owner_user_id text not null,
   visitor_id text not null,
   visit_date date not null default CURRENT_DATE,
