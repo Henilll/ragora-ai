@@ -369,49 +369,83 @@ export async function streamChat(
   message: string,
   onToken: (token: string) => void,
 ): Promise<void> {
-  const token = getAccessToken();
-  const response = await fetch(`${API_BASE_URL}/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify({ user_id: userId, message, stream: true }),
-  });
+  // Issue #22: abort a stream stalled with no data for 60s, and retry
+  // once when the failure happens before the first token. The retry is
+  // pre-first-token only: once tokens flow, a retry would re-insert the
+  // question in history. A server error event is never retried.
+  let tokensReceived = 0;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const controller = new AbortController();
+    let lastDataAt = Date.now();
+    const timer = setInterval(() => {
+      if (Date.now() - lastDataAt > 60_000) controller.abort();
+    }, 5_000);
+    let serverError = false;
+    try {
+      const token = getAccessToken();
+      const response = await fetch(`${API_BASE_URL}/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ user_id: userId, message, stream: true }),
+        signal: controller.signal,
+      });
 
-  if (!response.ok || !response.body) {
-    throw new Error(await errorMessage(response));
-  }
+      if (!response.ok || !response.body) {
+        throw new Error(await errorMessage(response));
+      }
 
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
 
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        lastDataAt = Date.now();
 
-    buffer += decoder.decode(value, { stream: true });
-    const events = buffer.split("\n\n");
-    buffer = events.pop() ?? "";
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split("\n\n");
+        buffer = events.pop() ?? "";
 
-    for (const event of events) {
-      const eventLine = event.split("\n").find((line) => line.startsWith("event: "));
-      const dataLine = event.split("\n").find((line) => line.startsWith("data: "));
-      if (!dataLine) continue;
-      const data = dataLine.slice(6);
-      if (data === "[DONE]") return;
-      if (eventLine?.slice(7) === "error") {
-        try {
-          throw new Error(JSON.parse(data));
-        } catch (err) {
-          if (err instanceof Error) throw err;
-          throw new Error(data);
+        for (const event of events) {
+          const eventLine = event.split("\n").find((line) => line.startsWith("event: "));
+          const dataLine = event.split("\n").find((line) => line.startsWith("data: "));
+          if (!dataLine) continue;
+          const data = dataLine.slice(6);
+          if (data === "[DONE]") return;
+          if (eventLine?.slice(7) === "error") {
+            serverError = true;
+            try {
+              throw new Error(JSON.parse(data));
+            } catch (err) {
+              if (err instanceof Error) throw err;
+              throw new Error(data);
+            }
+          }
+          try {
+            const parsed = JSON.parse(data);
+            if (typeof parsed === "string") {
+              tokensReceived += 1;
+              onToken(parsed);
+            }
+          } catch {
+            tokensReceived += 1;
+            onToken(data);
+          }
         }
       }
-      try {
-        const parsed = JSON.parse(data);
-        if (typeof parsed === "string") onToken(parsed);
-      } catch {
-        onToken(data);
+      return;
+    } catch (err) {
+      // Retry once, only for a transport failure before the first token:
+      // a server rejection or error event is never retried.
+      const isTransport = err instanceof Error && (err.name === "AbortError" || err instanceof TypeError);
+      if (!serverError && tokensReceived === 0 && attempt === 0 && isTransport) continue;
+      if (err instanceof Error && err.name === "AbortError") {
+        throw new Error("The stream timed out after 60s without new data. Please try again.");
       }
+      throw err;
+    } finally {
+      clearInterval(timer);
     }
   }
 }

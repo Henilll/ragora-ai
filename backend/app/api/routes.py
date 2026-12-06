@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import re
@@ -1474,6 +1475,35 @@ async def _stream_static_answer(answer: str) -> AsyncIterator[str]:
     yield "event: done\ndata: [DONE]\n\n"
 
 
+async def _aiter_with_heartbeat(tokens: AsyncIterator[str], heartbeat_seconds: float = 15.0) -> AsyncIterator[str]:
+    """Yield tokens, sending an SSE comment heartbeat while waiting.
+
+    Issue #22: a stalled Groq stream used to leave the client silent
+    until a proxy idle timeout killed the connection. The pending read
+    is never cancelled - the heartbeat is only a keepalive; the LLM
+    service's own stream timeout still ends a genuinely dead stream.
+    SSE comments carry no data line, so the widget and dashboard
+    parsers both skip them.
+    """
+    iterator = tokens.__aiter__()
+    pending = asyncio.ensure_future(iterator.__anext__())
+    try:
+        while True:
+            done, _ = await asyncio.wait({pending}, timeout=heartbeat_seconds)
+            if pending in done:
+                try:
+                    token = pending.result()
+                except StopAsyncIteration:
+                    return
+                yield token
+                pending = asyncio.ensure_future(iterator.__anext__())
+            else:
+                yield ": heartbeat\n\n"
+    finally:
+        if not pending.done():
+            pending.cancel()
+
+
 async def _stream_widget_answer(
     llm: LLMService,
     db: DatabaseService,
@@ -1489,12 +1519,27 @@ async def _stream_widget_answer(
     answer_parts: list[str] = []
     yield f"event: sources\ndata: {json.dumps(sources)}\n\n"
     try:
-        async for token in llm.stream_widget_answer(context=context, question=question, widget=widget, memory=memory):
+        async for token in _aiter_with_heartbeat(llm.stream_widget_answer(context=context, question=question, widget=widget, memory=memory)):
             answer_parts.append(token)
             yield f"data: {json.dumps(token)}\n\n"
     except ExternalServiceError as exc:
         ref = _new_reference()
         logger.warning("widget stream failed ref=%s: %s %s", ref, exc.service, exc.detail)
+        # Issue #22: save the partial answer, marked incomplete, before
+        # yielding the error - otherwise history has a user question with
+        # no answer and the next turn cannot continue from it.
+        partial = "".join(answer_parts).strip()
+        incomplete = f"{partial}\n\n[incomplete - error ref {ref}]" if partial else f"[incomplete - error ref {ref}]"
+        await db.insert_widget_chat(
+            widget["widget_id"],
+            owner_user_id,
+            visitor_id,
+            incomplete,
+            "bot",
+            token_count=_estimate_tokens(incomplete),
+            latency_ms=int((time.perf_counter() - started_at) * 1000),
+            had_answer=False,
+        )
         yield f"event: error\ndata: {json.dumps(_generic_error(ref))}\n\n"
         return
     answer = "".join(answer_parts).strip()
@@ -1521,12 +1566,18 @@ async def _stream_and_save_answer(
     answer_parts: list[str] = []
     yield f"event: sources\ndata: {json.dumps(sources)}\n\n"
     try:
-        async for token in llm.stream_rag_answer(payload):
+        async for token in _aiter_with_heartbeat(llm.stream_rag_answer(payload)):
             answer_parts.append(token)
             yield f"data: {json.dumps(token)}\n\n"
     except ExternalServiceError as exc:
         ref = _new_reference()
         logger.warning("playground stream failed ref=%s: %s %s", ref, exc.service, exc.detail)
+        # Issue #22: save the partial answer, marked incomplete, before
+        # yielding the error - otherwise history has a user question with
+        # no answer and the next turn cannot continue from it.
+        partial = "".join(answer_parts).strip()
+        incomplete = f"{partial}\n\n[incomplete - error ref {ref}]" if partial else f"[incomplete - error ref {ref}]"
+        await db.insert_chat(user_id=user_id, message=incomplete, role="bot")
         yield f"event: error\ndata: {json.dumps(_generic_error(ref))}\n\n"
         return
     await db.insert_chat(user_id=user_id, message="".join(answer_parts).strip(), role="bot")
