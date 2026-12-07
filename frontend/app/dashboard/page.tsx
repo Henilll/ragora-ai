@@ -31,8 +31,8 @@ import { DocumentList } from "@/components/DocumentList";
 import { FileUpload } from "@/components/FileUpload";
 import { WidgetEmbed } from "@/components/WidgetEmbed";
 import { WidgetHistoryPanel } from "@/components/WidgetHistoryPanel";
-import type { ChatMessage, DocumentItem, WidgetAnalytics, WidgetHistory } from "@/lib/api";
-import { deleteDocument, getAnalytics, getDocuments, getHistory, getWidgetHistory, retryDocumentEmbedding, widgetHistoryExportUrl } from "@/lib/api";
+import type { ChatMessage, DocumentItem, WidgetAnalytics, WidgetConfig, WidgetHistory } from "@/lib/api";
+import { deleteDocument, getAnalytics, getDocuments, getHistory, getWidget, getWidgetHistory, retryDocumentEmbedding, widgetHistoryExportUrl } from "@/lib/api";
 import { clearSession, getSession } from "@/lib/auth";
 
 type View = "overview" | "builder" | "playground";
@@ -71,6 +71,7 @@ export default function DashboardPage() {
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [analytics, setAnalytics] = useState<WidgetAnalytics | null>(null);
   const [widgetHistory, setWidgetHistory] = useState<WidgetHistory | null>(null);
+  const [widget, setWidget] = useState<WidgetConfig | null>(null);
   const [activeView, setActiveView] = useState<View>("overview");
   const [isReady, setIsReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -112,7 +113,14 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!userId) return;
     void refreshAll(userId);
+    void refreshWidget(userId);
   }, [userId]);
+
+  // Onboarding step 3 reads the saved widget. The builder saves without
+  // telling this page, so refetch when coming back to overview.
+  useEffect(() => {
+    if (activeView === "overview") void refreshWidget(userId);
+  }, [activeView, userId]);
 
   // Issue #18: poll document status while any doc is processing, so a
   // document moves Processing -> Ready without a manual Refresh. Only
@@ -143,6 +151,29 @@ export default function DashboardPage() {
     } catch {
       // Polling must never break the page; the next tick retries.
     }
+  }
+
+  async function refreshWidget(uid = userId) {
+    if (!uid) return;
+    try {
+      // getWidget returns null (not an error) when no widget exists yet.
+      setWidget(await getWidget(uid));
+    } catch {
+      // A widget fetch failure must never flag the whole dashboard; the
+      // step just reads as not done until the next refresh.
+      setWidget(null);
+    }
+  }
+
+  function goToSources() {
+    // Desktop: the Sources sidebar is always visible. Mobile: it is a
+    // collapsed section, so expand it first, then scroll to it.
+    if (window.matchMedia("(min-width: 1024px)").matches) {
+      document.getElementById("dashboard-sources")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    setShowSources(true);
+    window.setTimeout(() => document.getElementById("mobile-sources-toggle")?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
   }
 
   async function handleHistorySearch(query: string) {
@@ -183,6 +214,8 @@ export default function DashboardPage() {
   const readyDocs = documents.filter((d) => (d.status ?? "ready") === "ready").length;
   const processingDocs = documents.filter((d) => d.status === "processing").length;
   const failedDocs = documents.filter((d) => d.status === "failed").length;
+  // Onboarding: each step is checkable from live state, no fake progress.
+  const doneSteps = (documents.length > 0 ? 1 : 0) + (messages.length > 0 ? 1 : 0) + (widget !== null ? 1 : 0);
   const initials = userId.slice(0, 2).toUpperCase();
 
   const sourcesBlock = (
@@ -211,7 +244,7 @@ export default function DashboardPage() {
     >
       <div className="flex min-h-0 flex-1">
       {/* Sources column: from lg up, so a laptop sees sources without scrolling past content. */}
-      <aside className="hidden w-[280px] shrink-0 flex-col overflow-y-auto border-r border-[#e6e6e3] bg-white px-4 py-5 lg:flex">
+      <aside id="dashboard-sources" className="hidden w-[280px] shrink-0 flex-col overflow-y-auto border-r border-[#e6e6e3] bg-white px-4 py-5 lg:flex">
         <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6f6f6a]">Sources</p>
         <div className="flex-1">{sourcesBlock}</div>
 
@@ -250,6 +283,7 @@ export default function DashboardPage() {
           </div>
           <button
             type="button"
+            id="mobile-sources-toggle"
             onClick={() => setShowSources((v) => !v)}
             aria-expanded={showSources}
             className="mt-3 flex w-full items-center justify-between rounded-2xl border border-[#e6e6e3] bg-[#f4f4f2] px-3 py-2.5 text-left text-sm font-semibold text-[#232823]"
@@ -308,32 +342,50 @@ export default function DashboardPage() {
                     </div>
                   </section>
 
-                  {/* Next steps: only real, checkable steps, no fake progress. */}
+                  {/* Next steps: a real checklist, not a static list. Each step
+                      is checkable from live state, and clicking an undone step
+                      takes the user where it gets done. When all three are done
+                      the section says so instead of repeating the same lines. */}
                   <section className="rounded-[20px] border border-[#e6e6e3] bg-white shadow-[0_1px_2px_rgba(17,17,16,0.04)] p-5" aria-label="Next steps">
-                    <h2 className="text-sm font-semibold text-[#111110]">Next steps</h2>
-                    <ul className="mt-4 grid gap-3 sm:grid-cols-3">
-                      <li className="flex items-start gap-2.5 text-sm">
-                        {documents.length > 0 ? <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-[#137333]" /> : <FileStack size={17} className="mt-0.5 shrink-0 text-[#6f6f6a]" />}
-                        <span className="leading-5 text-[#3a3a37]">
-                          <strong className="text-[#111110]">Upload a source</strong><br />
-                          {documents.length > 0 ? `${readyDocs} of ${documents.length} ready.` : "No documents yet. Upload from the sidebar."}
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2.5 text-sm">
-                        {messages.length > 0 ? <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-[#137333]" /> : <MessageCircle size={17} className="mt-0.5 shrink-0 text-[#6f6f6a]" />}
-                        <span className="leading-5 text-[#3a3a37]">
-                          <strong className="text-[#111110]">Test in playground</strong><br />
-                          {messages.length > 0 ? "Playground history exists." : "Ask a question and check the answer."}
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2.5 text-sm">
-                        <Bot size={17} className="mt-0.5 shrink-0 text-[#6f6f6a]" />
-                        <span className="leading-5 text-[#3a3a37]">
-                          <strong className="text-[#111110]">Publish the widget</strong><br />
-                          Copy the embed code from Builder and paste it on your site.
-                        </span>
-                      </li>
-                    </ul>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <h2 className="text-sm font-semibold text-[#111110]">{doneSteps === 3 ? "You're live" : "Next steps"}</h2>
+                      <p className="text-xs font-semibold text-[#6f6f6a]">{doneSteps} of 3 done</p>
+                    </div>
+                    {doneSteps === 3 ? (
+                      <p className="mt-3 text-sm leading-6 text-[#3a3a37]">
+                        Your assistant is ready - sources uploaded, answers tested, widget saved. Copy the embed code from Builder and paste it on your site.
+                      </p>
+                    ) : (
+                      <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+                        <li>
+                          <button type="button" onClick={goToSources} className="flex w-full items-start gap-2.5 rounded-[14px] p-1 text-left text-sm hover:bg-[#f4f4f2]">
+                            {documents.length > 0 ? <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-[#137333]" /> : <FileStack size={17} className="mt-0.5 shrink-0 text-[#6f6f6a]" />}
+                            <span className="leading-5 text-[#3a3a37]">
+                              <strong className="text-[#111110]">Upload a source</strong><br />
+                              {documents.length > 0 ? `${readyDocs} of ${documents.length} ready.` : "No documents yet. Upload from the sidebar."}
+                            </span>
+                          </button>
+                        </li>
+                        <li>
+                          <button type="button" onClick={() => setActiveView("playground")} className="flex w-full items-start gap-2.5 rounded-[14px] p-1 text-left text-sm hover:bg-[#f4f4f2]">
+                            {messages.length > 0 ? <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-[#137333]" /> : <MessageCircle size={17} className="mt-0.5 shrink-0 text-[#6f6f6a]" />}
+                            <span className="leading-5 text-[#3a3a37]">
+                              <strong className="text-[#111110]">Test in playground</strong><br />
+                              {messages.length > 0 ? "Playground history exists." : "Ask a question and check the answer."}
+                            </span>
+                          </button>
+                        </li>
+                        <li>
+                          <button type="button" onClick={() => setActiveView("builder")} className="flex w-full items-start gap-2.5 rounded-[14px] p-1 text-left text-sm hover:bg-[#f4f4f2]">
+                            {widget !== null ? <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-[#137333]" /> : <Bot size={17} className="mt-0.5 shrink-0 text-[#6f6f6a]" />}
+                            <span className="leading-5 text-[#3a3a37]">
+                              <strong className="text-[#111110]">Publish the widget</strong><br />
+                              {widget !== null ? "Widget saved." : "Copy the embed code from Builder and paste it on your site."}
+                            </span>
+                          </button>
+                        </li>
+                      </ul>
+                    )}
                   </section>
 
                   <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Workspace numbers">
