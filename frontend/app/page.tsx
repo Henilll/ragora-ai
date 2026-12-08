@@ -741,6 +741,24 @@ export default function HomePage() {
             </div>
           ))}
         </div>
+        {/* Commercial - 42s Ragora video, autoplay muted loop */}
+        <div className="mx-auto mt-12 max-w-[880px] px-4">
+          <div className="overflow-hidden rounded-[20px] border border-[#e6e6e3] bg-black">
+            <div className="relative aspect-video w-full">
+              <iframe
+                className="absolute inset-0 h-full w-full"
+                src="https://www.youtube-nocookie.com/embed/WV41hBxdI2M?autoplay=1&mute=1&loop=1&playlist=WV41hBxdI2M&rel=0&modestbranding=1&playsinline=1"
+                title="Ragora - Your Website's AI Agent, Trained on Your Documents"
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </div>
+          </div>
+          <p className="mt-3 text-center text-sm text-[#6f6f6a]">
+            Watch Ragora in 42 seconds - <a href="https://www.youtube.com/watch?v=WV41hBxdI2M" target="_blank" rel="noreferrer" className="underline hover:text-[#111110]">Watch on YouTube</a>
+          </p>
+        </div>
       </section>
 
       {/* 11. Workflows - grey band, text left, dashboard mockup right */}
